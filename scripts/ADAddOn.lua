@@ -313,7 +313,7 @@ local function drawModeList(hud, vehicle)
         renderText(x + 2 * gapX, y + (height - textHeight) / 2, fontSize, name)
         setTextBold(false)
     end
-    -- a thin header-coloured frame around the list
+    -- a thin header-colored frame around the list
     local x, y, width = getModeRow(hud, #ADAddOn.MODE_NAMES)
     local _, _, _, rowHeight = getModeRow(hud, 1)
     local listHeight = rowHeight * #ADAddOn.MODE_NAMES
@@ -1114,7 +1114,7 @@ end
 -- Bale Collection, just before AutoDrive hands over to Courseplay: give Courseplay's bale job a point that is surely on
 -- the field. Courseplay's bale job keeps the field position of its previous start and does not detect the field again
 -- while that position is unchanged (CpAIJobBaleFinder:applyCurrentState / CpAIJob:detectFieldBoundary), so one start
--- next to the field (a pin just off it) leaves it waiting for a field boundary forever. The field's own centre point
+-- next to the field (a pin just off it) leaves it waiting for a field boundary forever. The field's own center point
 -- (the farmland's field, posX / posZ, as Courseplay's CpFieldUtil uses it) is always on the field.
 function ADAddOn.beforePassToCp(vehicle)
     local spec = getSpec(vehicle)
@@ -2868,7 +2868,7 @@ function ADAddOn.refuelTaskFinished(task, superFunc)
         task.refuelTrigger = nil
         task.wasRefuelling = false
         local _, level = getFuel(task.vehicle)
-        ADAddOn.log(task.vehicle, "repair/refill: refuelled, tank %.0f %%", (level or 0) * 100)
+        ADAddOn.log(task.vehicle, "repair/refill: refueled, tank %.0f %%", (level or 0) * 100)
         task.vehicle.ad.isStoppingWithError = false
         task.vehicle:stopAutoDrive()
         ADAddOn.rrPending[task.vehicle] = true
