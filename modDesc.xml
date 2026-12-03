@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <modDesc descVersion="116">
     <author>PropaineX</author>
-    <version>1.7.0.0</version>
+    <version>1.7.0.1</version>
     <title>
         <en>ADAddOn (AutoDrive Add-On)</en>
     </title>
@@ -23,9 +23,8 @@ Adds a green bar with an ON/OFF button and a mode menu on top of the AutoDrive w
 
 When a job ends, finished or stopped with a message, AutoDrive stops and the button switches itself OFF.
 
-Changelog 1.7.0.0:
-- Best price works with the button ON when the unload target is a selling point you don't own (Aldi, Harbor, a BGA you haven't bought...): AutoDrive's best price setting picks the best-paying seller in the folder.
-- At your own places (a production, BGA or silo your farm owns) best price stays off and Top It Off fills them.]]></en>
+Changelog 1.7.0.1:
+- Bale Collection works on a dedicated server: the hand-over to Courseplay no longer stops with a Lua error, and Courseplay's bale job starts for the vehicle's farm (also in single player and on a hosted game).]]></en>
         <de><![CDATA[Beschreibung: Fügt dem AutoDrive-Modus "Abholen und Liefern" neue Aufträge hinzu: Fütterungsroboter befüllen, Milchtransport, Ballen sammeln mit Courseplay, einen Abladeort auffüllen sowie Fahrten zum Tanken und Reparieren.
 Tastenkombinationen: keine, alles wird mit der Maus bedient: der EIN/AUS-Schalter und das Modus-Menü in der grünen Leiste oben im AutoDrive-Fenster.
 GitHub: https://github.com/DTM-Mods/FS25_ADAddOn
@@ -43,9 +42,8 @@ Fügt oben im AutoDrive-Fenster eine grüne Leiste mit einem EIN/AUS-Schalter un
 
 Wenn ein Auftrag endet, erledigt oder mit einer Meldung abgebrochen, hält AutoDrive an und der Schalter schaltet sich selbst AUS.
 
-Changelog 1.7.0.0:
-- Bester Preis funktioniert mit Schalter EIN, wenn das Abladeziel eine Verkaufsstelle ist, die dir nicht gehört (Aldi, Hafen, eine nicht gekaufte BGA...): die AutoDrive-Einstellung Bester Preis wählt die bestzahlende Verkaufsstelle im Ordner.
-- An deinen eigenen Orten (Produktion, BGA oder Silo deines Hofs) bleibt Bester Preis aus und Top It Off füllt sie auf.]]></de>
+Changelog 1.7.0.1:
+- Bale Collection funktioniert auf einem dedizierten Server: die Übergabe an Courseplay bricht nicht mehr mit einem Lua-Fehler ab, und der Ballen-Auftrag von Courseplay startet für den Hof des Fahrzeugs (auch im Einzelspieler und in einem gehosteten Spiel).]]></de>
     </description>
     <iconFilename>icon_ADAddOn.dds</iconFilename>
     <multiplayer supported="true"/>

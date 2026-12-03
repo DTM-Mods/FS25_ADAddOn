@@ -15,7 +15,9 @@ BALER = """
         local position = {setPosition = function(self, x, z) self.x, self.z = x, z end}
         local job = {position = position, valid = true, applied = 0}
         function job:getCpJobParameters() return {fieldPosition = self.position} end
-        function job:applyCurrentState(vehicle, mission, farmId, isDirectStart) self.applied = self.applied + 1 end
+        function job:applyCurrentState(vehicle, mission, farmId, isDirectStart)
+            self.applied, self.appliedFarm = self.applied + 1, farmId
+        end
         function job:setValues() self.valuesSet = true end
         function job:validate(b) return self.valid end
         return job
@@ -92,21 +94,71 @@ def courseplay_starts_collecting():
         game = new_game()
         baler(game)
         game.run(f"AD.AutoDrive:{fn}(v)")
-        sent = game.ev("serverConnection.sent[1]")
-        check(sent is not None and sent.kind == "AIJobStartRequestEvent"
-              and game.ev("serverConnection.sent[1].job == v.spec_cpAIBaleFinder.cpJobStartAtLastWp")
-              and sent.farmId == 3, f"BALE-011 {fn}: Courseplay's bale job is started for the vehicle's farm")
+        check(game.ev("#g_currentMission.aiSystem.started") == 1
+              and game.ev("g_currentMission.aiSystem.started[1].job == v.spec_cpAIBaleFinder.cpJobStartAtLastWp")
+              and game.ev("g_currentMission.aiSystem.started[1].farmId") == 3,
+              f"BALE-011 {fn}: Courseplay's bale job is started for the vehicle's farm")
         check(game.ev("AD.AutoDrive.cpStarts") == 0, f"BALE-011 {fn}: no field work first")
         check(game.logged("bale collection: Courseplay started collecting bales") is not None, "BALE-011 log")
     game = new_game()
     baler(game)
     game.run("v.spec_cpAIBaleFinder.cpJobStartAtLastWp.valid = false; AD.AutoDrive:StartCP(v)")
-    check(game.ev("AD.AutoDrive.cpStarts") == 1 and len(game.ev("serverConnection.sent")) == 0,
+    check(game.ev("AD.AutoDrive.cpStarts") == 1 and game.ev("#g_currentMission.aiSystem.started") == 0
+          and len(game.ev("serverConnection.sent")) == 0,
           "BALE-011 a bale job that doesn't validate: AutoDrive's own start")
     game = new_game()
     baler(game)
     game.run("v:setADAddOnMode(2); AD.AutoDrive:StartCP(v)")
     check(game.ev("AD.AutoDrive.cpStarts") == 1, "BALE-011 only in Bale Collection")
+
+
+def started_on_server(game, where):
+    """The bale job was started by the server's AI system for the vehicle's farm (3), with no request sent."""
+    job = "v.spec_cpAIBaleFinder.cpJobStartAtLastWp"
+    check(game.ev(f"{job}.appliedFarm") == 3, f"BALE-012 {where}: the job's state is taken for the vehicle's farm")
+    check(game.ev("#g_currentMission.aiSystem.started") == 1
+          and game.ev(f"g_currentMission.aiSystem.started[1].job == {job}")
+          and game.ev("g_currentMission.aiSystem.started[1].farmId") == 3,
+          f"BALE-012 {where}: the server's AI system starts the bale job for the vehicle's farm")
+    check(len(game.ev("serverConnection.sent")) == 0 and game.ev("AD.AutoDrive.cpStarts") == 0,
+          f"BALE-012 {where}: no start request over the network, no field work first")
+
+
+@test
+def courseplay_starts_on_a_dedicated_server():
+    # a dedicated server: no local player, no client, only the server
+    for fn in ("StartCP", "RestartCP"):
+        game = new_game(dedicated=True, setup="g_client = nil; "
+                        "g_currentMission.playerSystem.getLocalPlayer = function(self) return nil end")
+        baler(game)
+        game.run(f"AD.AutoDrive:{fn}(v)")
+        started_on_server(game, f"dedicated server, {fn}")
+
+
+@test
+def courseplay_starts_on_a_listen_host():
+    # single player or the host of a listen server: server and client on one machine; the host player is on farm 1,
+    # the vehicle belongs to farm 3 (a client's farm)
+    game = new_game(setup="localFarm = 1")
+    baler(game)
+    game.run("AD.AutoDrive:StartCP(v)")
+    started_on_server(game, "listen host")
+
+
+@test
+def courseplay_start_from_a_client():
+    game = new_game(server=False, setup="localFarm = 1")
+    game.run(BALER + "spec.mode = ADAddOnSpec.MODE_BALES; spec.isOn = true; AD.AutoDrive:StartCP(v)")
+    job = "v.spec_cpAIBaleFinder.cpJobStartAtLastWp"
+    sent = game.ev("serverConnection.sent[1]")
+    check(game.ev(f"{job}.appliedFarm") == 3 and sent is not None and sent.kind == "AIJobStartRequestEvent"
+          and game.ev(f"serverConnection.sent[1].job == {job}") and sent.farmId == 3
+          and game.ev("#g_currentMission.aiSystem.started") == 0,
+          "BALE-013 a client: a start request for the vehicle's farm goes to the server")
+    game = new_game(server=False, setup="g_client = nil")
+    game.run(BALER + "spec.mode = ADAddOnSpec.MODE_BALES; spec.isOn = true; AD.AutoDrive:StartCP(v)")
+    check(game.ev("AD.AutoDrive.cpStarts") == 1 and game.ev(f"{job}.applied") == 0,
+          "BALE-013 neither server nor client: AutoDrive's own start")
 
 
 STRATEGY = """

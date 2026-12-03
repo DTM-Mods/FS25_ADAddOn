@@ -218,6 +218,10 @@ g_currentMission = {
     storageSystem = {getUnloadingStations = function(self) return UNLOADING_STATIONS end},
     nodeToObject = {},
     playerSystem = {getLocalPlayer = function(self) return {farmId = localFarm or 1} end},
+    -- the game's AI system: the server starts helper jobs here
+    aiSystem = {started = {}, startJob = function(self, job, farmId)
+        self.started[#self.started + 1] = {job = job, farmId = farmId}
+    end},
 }
 function g_currentMission:getEffectiveTimeScale() return self.timeScale end
 FARMS = {}

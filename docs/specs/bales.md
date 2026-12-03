@@ -16,6 +16,13 @@ drives back to the field (1st target), and Courseplay carries on until the field
   the vehicle is on as their field position; with no field there the log says so and Courseplay keeps its own.
 - **BALE-011** When AutoDrive starts or restarts Courseplay in Bale Collection, Courseplay's bale job is started
   directly (no field work first), for the vehicle's farm; when that job doesn't validate, AutoDrive's own start runs.
+- **BALE-012** On the server (a dedicated server, single player, or the host of a listen server), which is where
+  AutoDrive hands over, the bale job's state is taken for the vehicle's owner farm, not a player's farm, and the
+  server's AI system starts the job for that farm. It needs no local player and no client connection: on a dedicated
+  server (no player, no client) the job starts without a Lua error, and no start request is sent over the network.
+- **BALE-013** On a machine that is only a client (no server), the bale job's state is taken for the vehicle's owner
+  farm and a start request for that farm is sent to the server; with neither a server nor a client, AutoDrive's own
+  start runs.
 
 ## The field is clear
 - **BALE-020** When Courseplay's bale job ends on the server and the loader isn't full, with nothing loaded and no
@@ -27,3 +34,5 @@ drives back to the field (1st target), and Courseplay carries on until the field
 ## In the game
 - **BALE-030** On a real field Courseplay collects the bales, AutoDrive delivers each full load and Courseplay
   carries on at the field until it is clear. [manual]
+- **BALE-031** On the real dedicated server, with the vehicle bought by a player's farm, the hand-over starts
+  Courseplay's bale collection and the server's log has no Lua error from the hand-over. [manual]

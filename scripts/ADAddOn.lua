@@ -1144,16 +1144,25 @@ end
 -- collects bales when that's not possible (CpAIBaleFinder:startCpAtLastWp / CpAIFieldWorker:startCpAtLastWp), so a
 -- course loaded on the vehicle made it start field work. Start the bale job the same way Courseplay does, without
 -- the field work try.
+-- AutoDrive hands over on the server (AutoDrive:stopAutoDrive), which on a dedicated server has no local player and
+-- no client connection: the farm is the vehicle's owner, and the server starts the job itself, the way AutoDrive
+-- starts the game's helper (AutoDrive.passToExternalMod_AI). Only a client sends a start request to the server.
 function ADAddOn.startCp(autoDrive, superFunc, vehicle)
     local cpSpec = vehicle ~= nil and vehicle.spec_cpAIBaleFinder or nil
     if vehicle ~= nil and ADAddOn.isReady and ADAddOn.isOn(vehicle) and getMode(vehicle) == ADAddOnSpec.MODE_BALES
-        and cpSpec ~= nil and cpSpec.cpJobStartAtLastWp ~= nil and ADAddOn.canCollectBales(vehicle) then
+        and cpSpec ~= nil and cpSpec.cpJobStartAtLastWp ~= nil and ADAddOn.canCollectBales(vehicle)
+        and (g_server ~= nil or g_client ~= nil) then
         local job = cpSpec.cpJobStartAtLastWp
-        job:applyCurrentState(vehicle, g_currentMission, g_currentMission.playerSystem:getLocalPlayer().farmId, true)
+        local farmId = vehicle:getOwnerFarmId()
+        job:applyCurrentState(vehicle, g_currentMission, farmId, true)
         job:setValues()
         if job:validate(false) then
             ADAddOn.log(vehicle, "bale collection: Courseplay started collecting bales")
-            g_client:getServerConnection():sendEvent(AIJobStartRequestEvent.new(job, vehicle:getOwnerFarmId()))
+            if g_server ~= nil then
+                g_currentMission.aiSystem:startJob(job, farmId)
+            else
+                g_client:getServerConnection():sendEvent(AIJobStartRequestEvent.new(job, farmId))
+            end
             return
         end
         ADAddOn.log(vehicle, "bale collection: Courseplay's bale job did not validate, leaving the start to Courseplay")

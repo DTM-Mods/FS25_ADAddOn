@@ -1,5 +1,12 @@
 # Patch notes
 
+## 1.7.0.1
+
+- Bale Collection works on a dedicated server. When AutoDrive handed the vehicle over to Courseplay, ADAddOn asked
+  for the local player and the client connection, which a dedicated server doesn't have: a Lua error, and
+  Courseplay's bale job never started. The server now starts the job itself, for the vehicle's farm.
+- In single player and on a hosted game the bale job is now set up for the vehicle's farm, not the host player's.
+
 ## 1.7.0.0
 
 - Best price works with the add-on on when the unload target is a selling point you don't own (Aldi, Harbor, Train
