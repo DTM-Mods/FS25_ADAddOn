@@ -239,6 +239,11 @@ def mouse_on_the_open_list():
     check(click(game, 0.1, 0.1) == "AutoDrive" and game.ev("ADAddOn.modeListOpen") is False,
           "HUD-023 a click elsewhere closes the list and goes on to AutoDrive")
     check(game.ev("v:getADAddOnMode()") == 2 and len(game.ev("samples")) == 1, "HUD-023 and picks nothing")
+    game.run("ADAddOn.modeListOpen = true")
+    clicks = game.ev("AD.AutoDriveHud.clicks")
+    check(click(game, *center(L["button"])) is True and game.ev("ADAddOn.modeListOpen") is False
+          and game.ev("v:getIsADAddOnOn()") is True and game.ev("AD.AutoDriveHud.clicks") == clicks,
+          "HUD-023 a click on the button closes the list and goes on to the bar, which switches the button")
 
 
 @test

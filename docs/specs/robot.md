@@ -15,6 +15,8 @@ Stock never buys; $$$ buys what the farm doesn't have.
   "2nd target <name> is at <barn>, which has no feeding robot. Pick a pin at a robot barn. Stopped." and the run
   stops.
 - **ROBOT-005** A run fills only the robot barn nearest the 2nd target.
+- **ROBOT-006** When the 2nd target's pin has no AutoDrive waypoint, the player is warned "no barn with a feeding
+  robot found for 2nd target <name>. Stopped." and the run stops.
 
 ## Bins and feed
 - **ROBOT-010** The bin of the feed on board goes first, then the bin this run is already filling, then the emptiest

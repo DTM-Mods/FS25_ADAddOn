@@ -12,7 +12,7 @@ the middle, "ADAddOn" on the right. It is drawn only on players' screens and wor
   scale) and drawn in AutoDrive's header color.
 - **HUD-004** The button shows `textures/button_on.dds` when the vehicle's button is ON and
   `textures/button_off.dds` when it is OFF, in white, 2 px times the UI scale inside the bar at the top and bottom,
-  1 px from its left edge, in the 256:208 shape of the texture.
+  1 px times the UI scale from its left edge, in the 256:208 shape of the texture.
 - **HUD-005** "ADAddOn" is written in bold white at 0.6 times the bar height, right-aligned 3 gaps from the bar's
   right edge.
 
@@ -40,6 +40,6 @@ the middle, "ADAddOn" on the right. It is drawn only on players' screens and wor
   while the HUD is being moved or an AutoDrive drop-down list is open: then AutoDrive gets the click.
 - **HUD-023** While the list is open, a left click released on a row picks that mode (with the click sound) and
   closes the list, and released anywhere else it closes the list. Clicks on a row or on the box go no further; other
-  clicks go on to AutoDrive.
+  clicks go on as with the list closed: to the bar (HUD-020 to HUD-022), else to AutoDrive.
 - **HUD-024** The mouse counts as over the HUD (so the camera doesn't turn) over AutoDrive's own HUD, over the bar of
   AutoDrive's focus vehicle while AutoDrive's HUD is shown, and over the rows of the open list.

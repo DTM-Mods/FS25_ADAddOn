@@ -108,6 +108,18 @@ def second_target_at_a_barn_without_robot():
 
 
 @test
+def second_target_without_a_waypoint():
+    game = new_game()
+    robot(game)
+    start(game)
+    game.run("WAYPOINTS[barnPin.id] = nil")
+    plan(game)
+    check(message(game) == ("no barn with a feeding robot found for 2nd target Barn pin. Stopped.", "WARN")
+          and game.ev("task.kind") == "stop" and game.ev("spec.job") is None,
+          "ROBOT-006 a 2nd target without a waypoint: warned, the run stops")
+
+
+@test
 def only_the_picked_barn():
     game = new_game()
     robot(game, extra="""

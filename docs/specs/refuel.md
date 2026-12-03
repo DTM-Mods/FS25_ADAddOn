@@ -32,8 +32,9 @@ using AutoDrive's own refuel and repair trips; the add-on picks the sites and th
 - **RR-024** When AutoDrive isn't driving during a stop that started more than 3 seconds ago, without having
   finished it (no path, stopped by the player), the run ends with the warning "refuel/repair stopped: AutoDrive did not get to the <repair or refuel>
   site.", the player's mode and target back and the button OFF, without parking.
-- **RR-025** Switching the button OFF or picking another mode during a run ends it where it is: the player's mode
-  and target back, and AutoDrive stopped if it was driving.
+- **RR-025** Switching the button OFF or picking another mode during a run ends it where it is, without a message
+  and without parking: the player's mode and target back, AutoDrive stopped if it was driving and the button OFF,
+  also when another mode was picked.
 - **RR-026** A vehicle that is gone ends its run.
 - **RR-027** Pickup trips in Refuel/Repair are not planned (normal AutoDrive).
 - **RR-028** With an AutoDrive that lacks the repair or refuel trips, the button switches back OFF and the player is

@@ -133,6 +133,11 @@ def only_the_server_starts_work():
     calls = list(server.ev("calls").values())
     check(calls == ["switched true", "mode 3", "switched false"],
           f"BTN-023 the server runs the switch handler for the button and the mode handler for a mode: {calls}")
+    server.run("calls = {}; w = newVehicle(); streamWriteNodeId(21, w.netId); streamWriteBool(21, true)"
+               "; streamWriteUIntN(21, 4, 3); e = ADAddOnEvent.emptyNew(); e:readStream(21, newConnection(false))")
+    calls = list(server.ev("calls").values())
+    check(calls == ["switched true"] and server.ev("w:getADAddOnMode()") == 4,
+          f"BTN-023 a change of the button and the mode at once runs only the switch handler: {calls}")
     client = new_game(server=False)
     client.run(RECORD_CALLBACKS + "v = newVehicle(); v:setADAddOn(true); v:setADAddOnMode(3)")
     check(len(client.ev("calls")) == 0, "BTN-023 a client runs neither handler")

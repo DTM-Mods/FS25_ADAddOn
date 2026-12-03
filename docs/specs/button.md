@@ -27,4 +27,5 @@ and the same for every player in a multiplayer game.
 - **BTN-022** A received change applies only to a vehicle that is synchronized and has the specialization, and is
   not sent on again from there.
 - **BTN-023** Only the server starts or ends work: switching the button there runs the add-on's switch handler, a
-  new mode alone runs its mode handler; a client only changes and shows the state.
+  new mode alone runs its mode handler (a change of both at once runs only the switch handler); a client only
+  changes and shows the state.

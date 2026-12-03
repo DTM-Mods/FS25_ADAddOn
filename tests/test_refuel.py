@@ -148,6 +148,11 @@ def refuel_site_choice():
     game = new_game()
     rr(game, extra="dieselSite('Other farm tank', 'production', 2, 20)")
     check(steps(game) == [("refuel", "Farm tank pin")], "RR-010 the farm's own diesel before another farm's")
+    game = new_game()
+    rr(game, extra="LOAD_TRIGGERS = {}; dieselSite('Map near', nil, nil, 30); dieselSite('Station near', 'buy', 1, 40); "
+                   "dieselSite('Own far', 'silo', 1, 900)")
+    check(steps(game) == [("refuel", "Own far pin")],
+          "RR-010 the farm's own diesel wins over nearer sites of a later kind found before it")
 
 
 @test
@@ -268,13 +273,16 @@ def autodrive_did_not_get_there():
 def switched_off_during_a_run():
     for change in ("v:setADAddOn(false)", "v:setADAddOnMode(2)"):
         game = new_game()
-        rr(game)
+        rr(game, extra="sm.park = addPin('Shed', 1, 1).markerIndex")
         update(game)
         game.run(change)
         check(game.ev("ADAddOn.rrRuns[v]") is None and game.ev("sm.first == fieldPin") and game.ev("sm.mode") == 3,
               f"RR-025 {change}: the run ends, the player's mode and target back")
         check(game.ev("v.stops") == 1 and game.ev("v.ad.isStoppingWithError") is True,
               f"RR-025 {change}: AutoDrive, driving, is stopped")
+        check(len(game.ev("messages")) == 0 and len(game.ev("AD.ADInputManager.parks")) == 0,
+              f"RR-025 {change}: no message, no parking")
+        check(game.ev("v:getIsADAddOnOn()") is False, f"RR-025 {change}: the button is OFF")
     game = new_game()
     rr(game)
     update(game)
