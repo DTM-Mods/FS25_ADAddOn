@@ -277,17 +277,21 @@ def switched_off_during_a_run():
         update(game)
         game.run(change)
         check(game.ev("ADAddOn.rrRuns[v]") is None and game.ev("sm.first == fieldPin") and game.ev("sm.mode") == 3,
-              f"RR-025 {change}: the run ends, the player's mode and target back")
+              f"RR-029 {change}: the run ends, the player's mode and target back")
         check(game.ev("v.stops") == 1 and game.ev("v.ad.isStoppingWithError") is True,
-              f"RR-025 {change}: AutoDrive, driving, is stopped")
+              f"RR-029 {change}: AutoDrive, driving, is stopped")
         check(len(game.ev("messages")) == 0 and len(game.ev("AD.ADInputManager.parks")) == 0,
-              f"RR-025 {change}: no message, no parking")
-        check(game.ev("v:getIsADAddOnOn()") is False, f"RR-025 {change}: the button is OFF")
+              f"RR-029 {change}: no message, no parking")
+        if change == "v:setADAddOn(false)":
+            check(game.ev("v:getIsADAddOnOn()") is False, f"RR-029 {change}: switched OFF, the button stays OFF")
+        else:
+            check(game.ev("v:getIsADAddOnOn()") is True and game.ev("v:getADAddOnMode()") == 2,
+                  f"RR-029 {change}: another mode picked, the button stays ON in the new mode")
     game = new_game()
     rr(game)
     update(game)
     game.run("sm.active = false; v:setADAddOn(false)")
-    check(game.ev("v.stops") == 0 and game.ev("ADAddOn.rrRuns[v]") is None, "RR-025 not stopped when it wasn't driving")
+    check(game.ev("v.stops") == 0 and game.ev("ADAddOn.rrRuns[v]") is None, "RR-029 not stopped when it wasn't driving")
 
 
 @test

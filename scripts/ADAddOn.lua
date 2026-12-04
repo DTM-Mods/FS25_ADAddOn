@@ -1054,10 +1054,11 @@ function ADAddOn.onSwitched(vehicle, isOn)
     else
         ADAddOn.restoreHelper(vehicle)
     end
-    -- Repair/Refill: switched off (or another mode picked) during a run ends it where it is
+    -- Repair/Refill: switched off (or another mode picked) during a run ends it where it is (RR-029); with another
+    -- mode picked the button stays ON for that mode
     if ADAddOn.rrRuns[vehicle] ~= nil and not (isOn and spec.mode == ADAddOnSpec.MODE_REPAIR_REFILL) then
         local wasActive = vehicle.ad.stateModule:isActive()
-        ADAddOn.endRepairRefill(vehicle, false)
+        ADAddOn.endRepairRefill(vehicle, false, nil, isOn)
         if wasActive then
             vehicle.ad.isStoppingWithError = true
             vehicle:stopAutoDrive()
@@ -2762,7 +2763,8 @@ function ADAddOn.nextRepairRefillStep(vehicle)
     AD.ADInputManager:input_start_stop(vehicle, vehicle:getOwnerFarmId())
 end
 
-function ADAddOn.endRepairRefill(vehicle, done, text)
+-- keepOn: another mode was picked while ON, so the button stays ON for it (RR-029)
+function ADAddOn.endRepairRefill(vehicle, done, text, keepOn)
     local run = ADAddOn.rrRuns[vehicle]
     ADAddOn.rrRuns[vehicle] = nil
     ADAddOn.rrPending[vehicle] = nil
@@ -2786,7 +2788,7 @@ function ADAddOn.endRepairRefill(vehicle, done, text)
     elseif done then
         ADAddOn.sendMessage(vehicle, false, "refuel/repair done.")
     end
-    if ADAddOn.isOn(vehicle) then
+    if ADAddOn.isOn(vehicle) and not keepOn then
         vehicle:setADAddOn(false)
     end
     if done and ADAddOn.getParkMarker(vehicle) ~= nil then

@@ -1,5 +1,10 @@
 # Patch notes
 
+## 1.7.0.4
+
+- Picking another mode during a Refuel/Repair run keeps the button ON, so the new mode starts right away, like in
+  every other mode. Switching the button OFF still ends the run (RR-029, was RR-025).
+
 ## 1.7.0.3
 
 - Milk Transport always delivers to the unload point at the 2nd target (the dairy), never into a feeding robot's bin
