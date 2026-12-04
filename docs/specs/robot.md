@@ -28,8 +28,8 @@ Stock never buys; $$$ buys what the farm doesn't have.
   tipping point ADAddOn can find. Skipped."
 - **ROBOT-012** Of a bin's feed types the vehicle can carry, the one the farm has most of (silos and productions
   together) goes first. When the vehicle can carry none of them and other feed is on board the bin waits for the
-  next trip; with nothing on board the player reads "this vehicle can't carry the feed of the robot's <bin> bin at
-  <barn>. Skipped."
+  next trip (see ROBOT-051); with nothing on board the player reads "this vehicle can't carry the feed of the robot's
+  <bin> bin at <barn>. Skipped."
 - **ROBOT-013** The farm's storages: silos and productions it owns (or that keep a storage per farm) that hold the
   feed, one per placeable; its own buying stations count as unlimited. Other storages don't count.
 - **ROBOT-014** From its own storages: silos before productions, the fullest first, each with at least the smallest
@@ -75,8 +75,12 @@ Stock never buys; $$$ buys what the farm doesn't have.
 - **ROBOT-043** Fill Robot has no minimum load check before the delivery trip (TRIP-040 doesn't apply).
 
 ## End
-- **ROBOT-050** When every bin is full or skipped the player reads "feeding robot at <barn> done." (", <l> bought
-  for <cost>" before the period when the run bought feed) and the job is done.
+- **ROBOT-050** When every bin is full or skipped (none waits, see ROBOT-051) the player reads "feeding robot at
+  <barn> done." (", <l> bought for <cost>" before the period when the run bought feed) and the job is done.
+- **ROBOT-051** When no trip can be planned but a bin waits for other feed on board (ROBOT-012), the run is not done:
+  the player is warned "feeding robot at <barn> not done: <feed on board> on board takes the room for the robot's
+  <bin> bin. Unload it. Stopped." (the waiting bins joined by ", ", the feed on board by " / "), the run stops where
+  it is, without parking, and the button switches OFF.
 
 ## Without the robot's tipping points
 - **ROBOT-060** When the picked barn's robot has no tipping point the add-on can find, the targets set by hand are

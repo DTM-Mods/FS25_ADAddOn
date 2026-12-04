@@ -1,5 +1,11 @@
 # Patch notes
 
+## 1.7.0.2
+
+- Fixed: Fill Robot said "feeding robot at <barn> done." while a bin still waited because other feed was on board
+  (feed for a bin that is already full, or a load no bin takes). It now warns "feeding robot at <barn> not done:
+  <feed> on board takes the room for the robot's <bin> bin. Unload it. Stopped." and stops where it is.
+
 ## 1.7.0.1
 
 - Bale Collection works on a dedicated server. When AutoDrive handed the vehicle over to Courseplay, ADAddOn asked

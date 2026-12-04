@@ -230,6 +230,24 @@ def feed_choice():
 
 
 @test
+def waiting_bin_is_not_done():
+    # the only bin with room waits for the wheat on board (ROBOT-012), and no other trip can be planned
+    game = new_game()
+    robot(game, extra="silageBin.fillLevel = 10000; v.units[1].supports = {[FT.WHEAT] = true}; "
+                      "v.units[1].fillType = FT.WHEAT; v.units[1].fillLevel = 50; "
+                      "v.ad.stateModule.park = addPin('Shed', 50, 50).markerIndex")
+    start(game)
+    plan(game)
+    check(message(game) == ("feeding robot at Cow barn not done: Wheat on board takes the room for the robot's "
+                            "Hay/Straw bin. Unload it. Stopped.", "WARN"),
+          f"ROBOT-051 a waiting bin: warned that the robot is not done, never 'done': {message(game)}")
+    check(game.ev("#messages") == 1, "ROBOT-051 no 'done' message as well")
+    check(game.ev("task.kind") == "stop" and game.ev("spec.job") is None and game.ev("spec.robotRun") is None,
+          "ROBOT-051 the run stops where it is, without parking")
+    check(game.ev("v:getIsADAddOnOn()") is False, "ROBOT-051 the button switches OFF")
+
+
+@test
 def the_farms_storages():
     game = new_game()
     game.run("""

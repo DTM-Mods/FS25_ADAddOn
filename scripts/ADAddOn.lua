@@ -2126,6 +2126,8 @@ function ADAddOn.planRobotRun(mode, farmId)
         ADAddOn.log(vehicle, "fill feeding robot: barn '%s' (nearest the 2nd target)", ADAddOn.nameOf(picked.placeable))
     end
     local run = spec.robotRun
+    -- bins that wait for other feed on board to be unloaded first (not failed: a later trip may fill them)
+    local waiting = {}
 
     for _, barn in ipairs(barns) do
         if barn.placeable == run.barn then
@@ -2169,11 +2171,25 @@ function ADAddOn.planRobotRun(mode, farmId)
                     run.currentBin = entry.info.bin
                     return true
                 end
-                if reason ~= "busy" then
+                if reason == "busy" then
+                    table.insert(waiting, entry.info.title)
+                else
                     run.failedBins[entry.info.bin] = true
                 end
             end
         end
+    end
+
+    -- nothing planned, but a bin waits for the feed on board: the robot isn't done, and no trip can change that
+    if #waiting > 0 then
+        local onBoard = {}
+        for _, fillType in ipairs(ADAddOn.getAllLoadedTypes(vehicle)) do
+            table.insert(onBoard, getFillTypeTitle(fillType))
+        end
+        ADAddOn.sendMessage(vehicle, true, "feeding robot at %s not done: %s on board takes the room for the robot's %s bin. Unload it. Stopped.",
+            ADAddOn.nameOf(run.barn), table.concat(onBoard, " / "), table.concat(waiting, ", "))
+        spec.robotRun = nil
+        return finishRun(mode)
     end
 
     ADAddOn.sendMessage(vehicle, false, "feeding robot at %s done%s.", ADAddOn.nameOf(run.barn),
