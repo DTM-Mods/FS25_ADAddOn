@@ -1,5 +1,10 @@
 # Patch notes
 
+## 1.7.0.3
+
+- Milk Transport always delivers to the unload point at the 2nd target (the dairy), never into a feeding robot's bin
+  next to it, even a modded robot that would take milk.
+
 ## 1.7.0.2
 
 - Fixed: Fill Robot said "feeding robot at <barn> done." while a bin still waited because other feed was on board

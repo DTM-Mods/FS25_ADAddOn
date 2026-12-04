@@ -240,3 +240,15 @@ def milk_endings():
     m = game.ev("messages[1]")
     check(m.text == "ADAddOn - Milk truck: all milk moved to Dairy. Done." and m.type == "INFO"
           and game.ev("task.kind") == "driveTo", "MILK-006 no milk left: done (and it parks)")
+
+
+@test
+def milk_never_to_a_robot():
+    game = new_game()
+    game.run(MILK.replace("v:setADAddOnMode(2)", """
+        barn, robot = newRobotBarn({name = "Robot barn", x = 201, z = 5, bins = {{fillTypes = {FT.MILK}, capacity = 9000,
+            fillLevel = 0, points = {{201, 0}}}}})
+        v:setADAddOnMode(2)"""))
+    plan(game)
+    check(game.ev("spec.deliver.destination == dairy") and not game.ev("spec.deliver.strict") and job(game) == 5000,
+          "MILK-007 the dairy at the 2nd target, never a feeding robot's bin that would take milk")

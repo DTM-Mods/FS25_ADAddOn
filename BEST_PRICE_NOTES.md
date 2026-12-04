@@ -59,6 +59,8 @@ call is logged):
 - Fix: 1.7.0.0, the rule above.
 
 ## Tests
-- Lupa stub test of `isOwnTarget` (2026-11-19), 5/5 passed: own BGA = own; Aldi (map) = seller; BGA not owned =
-  seller; seller 5 m away beside an owned production 30 m away = seller (nearest decides); nothing within 60 m = own.
-- Not yet tested in game or on the server.
+- The rule is spec PRICE-001 to PRICE-004 in `docs/specs/bestprice.md`; the offline tests in
+  `tests/test_bales_price.py` check them (own place = best price off, map seller or another farm's place = seller,
+  the nearest station within 60 m decides, nothing within 60 m = own, the log line once per target and answer).
+- In the game it is PRICE-010, a manual check: a truck with best price on and its target at a seller that doesn't
+  buy the load goes to a seller in the same folder that does.

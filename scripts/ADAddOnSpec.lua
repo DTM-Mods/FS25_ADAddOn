@@ -1,6 +1,6 @@
 -- ADAddOn (PropaineX)
 -- Per vehicle ON/OFF state of the ADAddOn button and the selected mode: saved with the vehicle and synced to every player.
--- The work itself (fill robot, milk transport, bale collection) is done on the server by ADAddOn.lua.
+-- The work itself (fill robot, milk transport, bale collection, top it off, refuel/repair) is done on the server by ADAddOn.lua.
 
 ADAddOnSpec = {}
 ADAddOnSpec.MOD_NAME = g_currentModName
@@ -12,9 +12,9 @@ ADAddOnSpec.MODE_FILL_ROBOT = 1
 ADAddOnSpec.MODE_MILK = 2
 ADAddOnSpec.MODE_BALES = 3
 ADAddOnSpec.MODE_TOP_OFF = 4
--- Fill Robot - In Stock Only (how it works: still to be decided by the user)
+-- Fill Robot - In Stock (never buys)
 ADAddOnSpec.MODE_FILL_ROBOT_STOCK = 5
--- Repair/Refill (how it works: still to be decided by the user)
+-- Refuel/Repair (diesel refuel first, then repair, with AutoDrive's own trips)
 ADAddOnSpec.MODE_REPAIR_REFILL = 6
 ADAddOnSpec.NUM_MODES = 6
 ADAddOnSpec.MODE_BITS = 3

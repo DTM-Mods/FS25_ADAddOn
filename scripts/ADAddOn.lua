@@ -1532,11 +1532,12 @@ function ADAddOn.planMilk(mode, farmId)
         end
         local loaded = ADAddOn.getLoaded(vehicle, fillType)
         local available = ADAddOn.getSourceLevel(source, fillType, farmId) + loaded
-        local destination, foundBy, free, minTrip = nil, nil, 0, ADAddOn.getMinTrip(capacity)
+        local destination, free, minTrip = nil, 0, ADAddOn.getMinTrip(capacity)
         -- the barn is emptied down to MIN_SOURCE (or a full vehicle, if it holds less)
         local sourceMin = math.max(ADAddOn.MIN_AMOUNT, math.min(capacity, ADAddOn.MIN_SOURCE))
         if capacity >= ADAddOn.MIN_AMOUNT and available >= sourceMin then
-            destination, foundBy = ADAddOn.findDestination(vehicle, secondMarkerId, fillType)
+            -- the dairy at the 2nd target, never a feeding robot's storage (noRobot)
+            destination = ADAddOn.findDestination(vehicle, secondMarkerId, fillType, true)
             free = ADAddOn.getFreeCapacity(destination, fillType, farmId)
             minTrip = ADAddOn.getMinTrip(capacity, ADAddOn.getTargetCapacity(destination, fillType))
         end
@@ -1546,7 +1547,7 @@ function ADAddOn.planMilk(mode, farmId)
             if free >= minTrip then
                 ADAddOn.useOnlyFillType(stateModule, fillType)
                 spec.job = {fillType = fillType, source = source, loadTarget = math.min(available, free, capacity)}
-                spec.deliver = {fillType = fillType, destination = destination, strict = foundBy == "robot", minTrip = minTrip, sourceMin = sourceMin}
+                spec.deliver = {fillType = fillType, destination = destination, strict = false, minTrip = minTrip, sourceMin = sourceMin}
                 ADAddOn.log(vehicle, "this trip: load %s l %s", tostring(spec.job.loadTarget), getFillTypeName(fillType))
                 return true
             end
@@ -2270,7 +2271,7 @@ function ADAddOn.planTrip(mode)
         ADAddOn.ensureBaleHelper(vehicle)
         return nil
     end
-    -- Repair/Refill: not built yet, plain AutoDrive
+    -- Repair/Refill: no planned load, its own run (ADAddOn.startRepairRefill below), plain AutoDrive here
     if spec.mode == ADAddOnSpec.MODE_REPAIR_REFILL then
         return nil
     end
@@ -2537,7 +2538,7 @@ function ADAddOn.loadTriggerUpdate(trigger, superFunc, dt)
 end
 
 ------------------------------------------------------------------------------------------------------------------------
--- Repair/Refill mode: button ON -> the vehicle drives to a repair site and a diesel refuel site (the closer one first),
+-- Repair/Refill mode: button ON -> the vehicle drives to a diesel refuel site first, then to a repair site,
 -- using AutoDrive's own RepairTask / RefuelTask (the same trips as AutoDrive's repair / refuel buttons). ADAddOn only
 -- picks the sites and the order; the hooks below hand AutoDrive those sites while a run is on.
 --   repair site: AutoDrive's own pick (a workshop of the vehicle's farm first, else the nearest one with a pin)

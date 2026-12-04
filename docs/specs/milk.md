@@ -14,3 +14,5 @@ load, until the barn is empty or the destination is full.
 - **MILK-005** When milk is left but the destination has no room for it the player is warned "<2nd target> can't take
   any more <fill type>, milk left at <1st target>." and the run stops.
 - **MILK-006** When no milk is left the player reads "all milk moved to <2nd target>. Done." and the job is done.
+- **MILK-007** The delivery point is the unload point at the 2nd target that takes the milk type (see TRIP-021),
+  never a feeding robot's storage, even one that would take milk.
