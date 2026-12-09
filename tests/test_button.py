@@ -15,12 +15,14 @@ def defaults_and_modes():
     game.run("v = newVehicle()")
     check(game.ev("v:getIsADAddOnOn()") is False, "BTN-001 the button starts OFF")
     check(game.ev("v:getADAddOnMode()") == 1, "BTN-001 the mode starts as Fill Robot $$$ (1)")
-    names = {i: game.ev(f"ADAddOn.MODE_NAMES[{i}]") for i in range(1, 7)}
+    names = {i: game.ev(f"ADAddOn.MODE_NAMES[{i}]") for i in range(1, 8)}
     check(names == {1: "Fill Robot $$$", 2: "Milk Transport", 3: "Bale Collection", 4: "Top It Off",
-                    5: "Fill Robot - In Stock", 6: "Refuel/Repair"}, f"BTN-002 the mode numbers: {names}")
+                    5: "Fill Robot - In Stock", 6: "Refuel/Repair",
+                    7: "Auto. Prod. Refill"}, f"BTN-002 the mode numbers: {names}")
     consts = [game.ev(f"ADAddOnSpec.{c}") for c in ("MODE_FILL_ROBOT", "MODE_MILK", "MODE_BALES", "MODE_TOP_OFF",
-                                                    "MODE_FILL_ROBOT_STOCK", "MODE_REPAIR_REFILL", "NUM_MODES")]
-    check(consts == [1, 2, 3, 4, 5, 6, 6], f"BTN-002 the mode constants: {consts}")
+                                                    "MODE_FILL_ROBOT_STOCK", "MODE_REPAIR_REFILL", "MODE_PROD_REFILL",
+                                                    "NUM_MODES")]
+    check(consts == [1, 2, 3, 4, 5, 6, 7, 7], f"BTN-002 the mode constants: {consts}")
     robot = [i for i in range(0, 8) if game.ev(f"ADAddOnSpec.isFillRobotMode({i})")]
     check(robot == [1, 5], f"BTN-002 the Fill Robot modes are 1 and 5: {robot}")
     game.run(RECORD_CALLBACKS + "v:setADAddOn(true); v:setADAddOnMode(4)")
@@ -32,7 +34,7 @@ def defaults_and_modes():
 def invalid_and_repeated_settings():
     game = new_game()
     game.run(RECORD_CALLBACKS + "v = newVehicle(); v:setADAddOnMode(3)")
-    for bad in (0, 7, -1):
+    for bad in (0, 8, -1):
         game.run(f"v:setADAddOnMode({bad})")
         check(game.ev("v:getADAddOnMode()") == 1, f"BTN-004 mode {bad} becomes mode 1")
         game.run("v:setADAddOnMode(3)")
@@ -66,7 +68,7 @@ def savegame():
         reset = newVehicle({savegame = {key = "vehicles.vehicle(3)", xmlFile = xml, resetVehicles = true}})
     """)
     check(game.ev("bad:getADAddOnMode()") == 1 and game.ev("bad:getIsADAddOnOn()") is True,
-          "BTN-012 a saved mode outside 1 to 6 loads as mode 1")
+          "BTN-012 a saved mode outside 1 to 7 loads as mode 1")
     check(game.ev("reset:getIsADAddOnOn()") is False and game.ev("reset:getADAddOnMode()") == 1,
           "BTN-012 reset vehicles ignores the saved values")
 
@@ -79,9 +81,9 @@ def joining_player_stream():
     client.run("v = newVehicle(); ADAddOnSpec.onReadStream(v, 5, nil)")
     check(client.ev("v:getIsADAddOnOn()") is True and client.ev("v:getADAddOnMode()") == 4,
           "BTN-020 a joining player gets the button and the mode (bool, then 3 bits)")
-    client.run("streamWriteBool(6, false); streamWriteUIntN(6, 7, 3); ADAddOnSpec.onReadStream(v, 6, nil)")
+    client.run("streamWriteBool(6, false); streamWriteUIntN(6, 0, 3); ADAddOnSpec.onReadStream(v, 6, nil)")
     check(client.ev("v:getADAddOnMode()") == 1 and client.ev("v:getIsADAddOnOn()") is False,
-          "BTN-020 a mode 7 read from the stream becomes mode 1")
+          "BTN-020 a mode 0 read from the stream becomes mode 1")
 
 
 @test

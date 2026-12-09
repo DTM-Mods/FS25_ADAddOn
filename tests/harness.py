@@ -196,7 +196,7 @@ function getWorldTranslation(node) local p = NODES[node] return p.x, p.y, p.z en
 FILL_TYPES, FT = {}, {}
 local names = {"WHEAT", "BARLEY", "DIESEL", "DEF", "AIR", "ELECTRICCHARGE", "METHANE", "SILAGE", "HAY", "STRAW",
     "GRASS_WINDROW", "MINERAL_FEED", "MILK", "BUFFALOMILK", "GOATMILK", "ROUNDBALE", "SQUAREBALE_WHEAT", "WOODCHIPS",
-    "CARROT", "FORAGE"}
+    "CARROT", "FORAGE", "POTATO", "SUGARBEET", "ONION", "SPINACH"}
 for i, name in ipairs(names) do
     local title = string.upper(string.sub(name, 1, 1)) .. string.lower(string.sub(name, 2))
     FILL_TYPES[i] = {index = i, name = name, title = title, pricePerLiter = 1}
@@ -489,6 +489,37 @@ function newRobotBarn(opts)
     return p, robot
 end
 function binPoint(bin, i) return bin.spots[i or 1].unloadTrigger end
+-- a production point: inputs = {[ft] = {level =, capacity =}}, unload points = {{x, z, takes = {ft, ...}}, ...}
+-- (nil takes = every input). Its storage keeps the game's Storage fields (fillLevels, capacities, capacity) and
+-- answers getFreeCapacity by the game's rule for a storage with a capacity per fill type (objects/Storage.lua).
+function newProduction(opts)
+    local p = newPlaceable({name = opts.name, farm = opts.farm, x = opts.x, z = opts.z})
+    local storage = {fillLevels = {}, capacities = {}, capacity = opts.capacity or 0, supportsMultipleFillTypes = true}
+    function storage:getFreeCapacity(ft)
+        if self.fillLevels[ft] == nil then return 0 end
+        local capacity = self.capacities[ft] or self.capacity
+        return math.max(capacity - self.fillLevels[ft], 0)
+    end
+    function storage:getFillLevel(ft) return self.fillLevels[ft] or 0 end
+    local pp = {storage = storage, inputFillTypeIds = {}, unloadingStation = {unloadTriggers = {}}, owningPlaceable = p}
+    for ft, input in pairs(opts.inputs or {}) do
+        pp.inputFillTypeIds[ft] = true
+        storage.fillLevels[ft] = input.level
+        storage.capacities[ft] = input.capacity
+    end
+    for _, u in ipairs(opts.points or {}) do
+        local takes = {}
+        for _, ft in ipairs(u.takes or {}) do takes[ft] = true end
+        if u.takes == nil then for ft in pairs(pp.inputFillTypeIds) do takes[ft] = true end end
+        local target = {name = opts.name}
+        function target:getName() return self.name end
+        local point = newUnloadPoint({x = u[1], z = u[2], takes = takes, free = 0, target = target})
+        function point:getFillUnitFreeCapacity(index, ft, farmId) return storage:getFreeCapacity(ft) end
+        pp.unloadingStation.unloadTriggers[#pp.unloadingStation.unloadTriggers + 1] = point
+    end
+    p.spec_productionPoint = {productionPoint = pp}
+    return p, pp
+end
 
 -- vehicles -----------------------------------------------------------------------------------------------------------
 VEHICLE_TYPE = {functions = {}, listeners = {}}

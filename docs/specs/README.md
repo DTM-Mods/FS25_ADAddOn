@@ -16,6 +16,7 @@ struck through and stays (`~~**TOP-012**~~ Retired in 1.8.0.0, replaced by TOP-0
 | [topoff.md](topoff.md) | Top It Off | `TOP-` |
 | [milk.md](milk.md) | Milk Transport | `MILK-` |
 | [robot.md](robot.md) | Fill Robot - In Stock and Fill Robot $$$ | `ROBOT-` |
+| [prod.md](prod.md) | Auto. Prod. Refill | `PROD-` |
 | [bales.md](bales.md) | Bale Collection with Courseplay | `BALE-` |
 | [refuel.md](refuel.md) | Refuel/Repair | `RR-` |
 | [bestprice.md](bestprice.md) | AutoDrive's best price setting with the add-on ON | `PRICE-` |

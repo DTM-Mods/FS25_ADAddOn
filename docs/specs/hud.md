@@ -22,7 +22,7 @@ the middle, "ADAddOn" on the right. It is drawn only on players' screens and wor
   shows the vehicle's mode in bold white and `textures/arrow_down.dds`, or `textures/arrow_up.dds` while the list
   is open.
 - **HUD-011** The open list has one row per mode, in this order: Fill Robot - In Stock, Fill Robot $$$, Milk
-  Transport, Bale Collection, Top It Off, Refuel/Repair. Row i lies i bar heights below the bar's bottom, as wide as
+  Transport, Bale Collection, Top It Off, Refuel/Repair, Auto. Prod. Refill. Row i lies i bar heights below the bar's bottom, as wide as
   the box, on a new layer over the rest of the HUD.
 - **HUD-012** In the list the vehicle's own mode has a row in the header color times 0.5 (alpha 0.95) and its name
   in the header color times 2.2 (blue plus 0.1, each at most 1); the other rows are nearly black (0.02, alpha 0.92)

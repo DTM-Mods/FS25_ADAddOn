@@ -3,7 +3,8 @@ from harness import check, near, new_game, test
 
 W, H = 1920.0, 1080.0
 HEADER = (0.2, 0.4, 0.3)
-ORDER = ["Fill Robot - In Stock", "Fill Robot $$$", "Milk Transport", "Bale Collection", "Top It Off", "Refuel/Repair"]
+ORDER = ["Fill Robot - In Stock", "Fill Robot $$$", "Milk Transport", "Bale Collection", "Top It Off", "Refuel/Repair",
+         "Auto. Prod. Refill"]
 HUD = """
     hud = {posX = 0.6, width = 0.3, hudElements = {
         {name = "something"},
@@ -140,7 +141,7 @@ def open_list():
     rects = list(game.ev("rects").values())
     texts = list(game.ev("texts").values())
     rows = [r for r in rects if r.layer >= 1 and near(r.h, bar_h)]
-    check(len(rows) == 6, f"HUD-011 one row per mode: {len(rows)}")
+    check(len(rows) == 7, f"HUD-011 one row per mode: {len(rows)}")
     for i, r in enumerate(rows, 1):
         check(rect_is(r, box_x, bar_y - i * bar_h, box_w, bar_h), f"HUD-011 row {i} lies {i} bar heights below the bar")
     names = [t.str for t in texts if t.str in ORDER and t.y < bar_y]
@@ -161,11 +162,11 @@ def open_list():
         if t.str in ORDER and t.y < bar_y and t.str != "Fill Robot $$$":
             check(list(t.color.values()) == [1, 1, 1, 1], f"HUD-012 {t.str} is white")
     frame = [r for r in rects if (r.r, r.g, r.b, r.a) == (*HEADER, 1)]
-    last_y = bar_y - 6 * bar_h
+    last_y = bar_y - 7 * bar_h
     px, py = 1 / W, 1 / H
     check(len(frame) == 3 and rect_is(frame[0], box_x, last_y, box_w, py)
-          and rect_is(frame[1], box_x, last_y, px, 6 * bar_h)
-          and rect_is(frame[2], box_x + box_w - px, last_y, px, 6 * bar_h),
+          and rect_is(frame[1], box_x, last_y, px, 7 * bar_h)
+          and rect_is(frame[2], box_x + box_w - px, last_y, px, 7 * bar_h),
           "HUD-012 a 1 px header-colored frame along the bottom and both sides")
     # an AutoDrive drop-down list that is open is drawn again over the bar
     game.run("""

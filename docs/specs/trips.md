@@ -1,5 +1,5 @@
 # Planned trips (TRIP)
-What the planned modes (Fill Robot, Milk Transport, Top It Off) share. The add-on plans each pickup trip of
+What the planned modes (Fill Robot, Milk Transport, Top It Off, Auto. Prod. Refill) share. The add-on plans each pickup trip of
 AutoDrive's Pickup and Deliver mode on the server: what to load, how much, where from and where to; it stops the
 loading at that amount and ends the run with a message when there is nothing more to do.
 
@@ -8,7 +8,7 @@ loading at that amount and ends the run with a message when there is nothing mor
   Deliver asks for a pickup (load) task. Otherwise AutoDrive's own task goes ahead unchanged.
 - **TRIP-002** Without a 1st or a 2nd target nothing is planned (normal AutoDrive) and the log says
   `not planned: 1st target <bool>, 2nd target <bool>`.
-- **TRIP-003** In Fill Robot, Milk Transport and Top It Off, while AutoDrive's helper restart is on or Courseplay is
+- **TRIP-003** In Fill Robot, Milk Transport, Top It Off and Auto. Prod. Refill, while AutoDrive's helper restart is on or Courseplay is
   active for the vehicle, nothing is planned and the player is warned once a run: "AutoDrive's helper button
   (Courseplay / AI) is on for this vehicle, so the load is not limited. Switch it off for Fill Robot / Milk
   Transport."
@@ -51,7 +51,7 @@ loading at that amount and ends the run with a message when there is nothing mor
 - **TRIP-033** With the planned amount on board AutoDrive doesn't try to load again: its loading is switched off.
 
 ## Delivery
-- **TRIP-040** In Milk Transport and Top It Off, a delivery trip with less on board than the smallest trip (1.5 % of
+- **TRIP-040** In Milk Transport, Top It Off and Auto. Prod. Refill, a delivery trip with less on board than the smallest trip (1.5 % of
   the vehicle, never more than the planned minimum or the source floor) doesn't start: "only <l> of <fill type> on
   board, not worth the trip (minimum <l>). Stopped."
 - **TRIP-041** At the destination, with load on board and no room left (under 1 l) for 5 seconds, AutoDrive stops,

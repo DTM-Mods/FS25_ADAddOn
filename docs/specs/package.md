@@ -6,8 +6,8 @@ modDesc, the shipped files, the specialization that gives every drivable vehicle
 - **PKG-001** modDesc.xml has the English title "ADAddOn (AutoDrive Add-On)", the icon `icon_ADAddOn.dds`,
   supports multiplayer, depends on `FS25_AutoDrive` and loads `scripts/ADAddOnRegister.lua` and then
   `scripts/ADAddOn.lua`.
-- **PKG-002** The English and German descriptions and the README name the six modes the way the menu shows them
-  (Fill Robot - In Stock, Fill Robot $$$, Milk Transport, Bale Collection, Top It Off, Refuel/Repair), the messages
+- **PKG-002** The English and German descriptions and the README name the seven modes the way the menu shows them
+  (Fill Robot - In Stock, Fill Robot $$$, Milk Transport, Bale Collection, Top It Off, Refuel/Repair, Auto. Prod. Refill), the messages
   "Out of ..." and "Overfill detected." and the 95 % condition or fuel that Refuel/Repair skips; PATCH_NOTES.md and
   BEST_PRICE_NOTES.md state the 60 m best price distance.
 - **PKG-003** Every file the scripts load ships with the mod: the three scripts, `textures/button_off.dds`,

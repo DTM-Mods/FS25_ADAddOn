@@ -60,3 +60,36 @@ ROBOT = """
 def robot(game, mode=5, extra=""):
     """The ROBOT scene, `extra` Lua run before the button goes ON in `mode`."""
     game.run(ROBOT + extra + f"\nv:setADAddOnMode({mode}); v:setADAddOn(true)")
+
+
+# Farm 1's "Veggie factory" at (500, 0): inputs potato (2,000 of 20,000 l), sugar beet (5,000 of 20,000), carrot
+# (10,000 of 20,000), onion (18,000 of 20,000) and spinach (19,500 of 20,000), one unload point at (505, 5) that
+# takes them all; the player's pin "Factory pin" at (500, 0) is the 2nd target, no 1st target. Farm 1's "Farm silo"
+# (pin "Silo pin" 3 m from its loading point) has potato 50,000, sugar beet 30,000, carrot 4,000, onion 1,000 and
+# spinach 3,000. Trucks hold 10,000 l (smallest trip 150 l). `truck(name)` adds another truck set up the same way.
+PROD = """
+    factoryPin = addPin("Factory pin", 500, 0)
+    factory, pp = newProduction({name = "Veggie factory", x = 500, z = 0, inputs = {
+        [FT.POTATO] = {level = 2000, capacity = 20000}, [FT.SUGARBEET] = {level = 5000, capacity = 20000},
+        [FT.CARROT] = {level = 10000, capacity = 20000}, [FT.ONION] = {level = 18000, capacity = 20000},
+        [FT.SPINACH] = {level = 19500, capacity = 20000}}, points = {{505, 5}}})
+    factoryPoint = pp.unloadingStation.unloadTriggers[1]
+    siloPin = addPin("Silo pin", 0, 3)
+    silo = newPlaceable({name = "Farm silo", kind = "silo", x = 0, z = 0})
+    siloTrigger = newLoadTrigger({x = 0, z = 0, placeable = silo, name = "Farm silo", levels = {[FT.POTATO] = 50000,
+        [FT.SUGARBEET] = 30000, [FT.CARROT] = 4000, [FT.ONION] = 1000, [FT.SPINACH] = 3000}})
+    function truck(name)
+        local t = newVehicle({name = name, x = 400, z = 0, units = {{fillType = 0, fillLevel = 0, capacity = 10000}}})
+        setTargets(t, nil, factoryPin)
+        t:setADAddOnMode(7); t:setADAddOn(true)
+        t.ad.stateModule.active = true
+        return t
+    end
+    v = truck("Truck 1")
+    spec = v[ADAddOnSpec.SPEC_TABLE_NAME]
+"""
+
+
+def prod(game, extra=""):
+    """The PROD scene, `extra` Lua run after it."""
+    game.run(PROD + extra)

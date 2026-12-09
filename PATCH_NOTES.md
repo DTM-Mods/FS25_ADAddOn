@@ -1,5 +1,15 @@
 # Patch notes
 
+## 1.8.0.0
+
+- New mode Auto. Prod. Refill (7th in the menu, under Refuel/Repair). Set only the 2nd target at one of your
+  productions; each trip fills one of its inputs from your own silos and productions, exactly what it still takes.
+  It never buys: an input that runs out is reported and skipped. When nothing is left it says "<production> done."
+  and the button goes OFF (spec PROD).
+- Several trucks on one production share the work by liters: each counts what the others carry or are about to
+  load, and what they are about to load at a silo is kept for them. Inputs no truck is bringing go first, then the
+  one with the most room left, decided again at every trip.
+
 ## 1.7.0.4
 
 - Picking another mode during a Refuel/Repair run keeps the button ON, so the new mode starts right away, like in

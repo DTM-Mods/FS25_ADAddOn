@@ -2,7 +2,7 @@
 from harness import MOD_DIR, ROOT, check, moddesc, new_game, test
 
 MODE_NAMES = ["Fill Robot - In Stock", "Fill Robot $$$", "Milk Transport", "Bale Collection", "Top It Off",
-              "Refuel/Repair"]
+              "Refuel/Repair", "Auto. Prod. Refill"]
 
 # every function the mod hooks when the map loads: (Lua expression, what it is)
 HOOKED = [
@@ -39,7 +39,7 @@ def docs_state_what_the_code_does():
     game = new_game(load_map=False)
     md = moddesc()
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    menu = [game.ev(f"ADAddOn.MODE_NAMES[ADAddOn.MODE_ORDER[{i}]]") for i in range(1, 7)]
+    menu = [game.ev(f"ADAddOn.MODE_NAMES[ADAddOn.MODE_ORDER[{i}]]") for i in range(1, 8)]
     check(menu == MODE_NAMES, f"PKG-002 the menu's names: {menu}")
     good = round(game.ev("ADAddOn.RR_GOOD") * 100)
     for name, text in (("en", md.findtext("description/en")), ("de", md.findtext("description/de")),
