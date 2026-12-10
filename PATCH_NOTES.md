@@ -1,5 +1,25 @@
 # Patch notes
 
+## 1.9.1.0
+
+- Auto. Prod. Refill also loads from the farm's manure heaps (placeables with spec_manureHeap, e.g. FS25_Fed_Mods_Pack
+  manureHeap.xml), with the productions and barns, fullest first (PROD-020, PROD-022). In game 2026-12-10 BGA Nord
+  said "Manure out of stock (2,427,040 l short)" with 3.3 million l in the heap, which Top It Off loaded from fine.
+  The Fill Robot modes still leave manure heaps out (ROBOT-013).
+
+## 1.9.0.0
+
+- Milk on pallets (spec TRIP-070..073): some maps put a barn's milk out as pallets at the barn instead of into a tank
+  with a loading point (NF Marsch 4x: goat milk cans), so nothing saw it. Now a barn's milk pallets count as a source
+  everywhere ADAddOn looks for one: Milk Transport and Top It Off at the 1st target, Auto. Prod. Refill in the farm's
+  storages. Only the farm's own liquid pallets within 5 m of the barn's pallet spawn places count; pallets loaded on a
+  vehicle don't. At the pickup the truck stands still and the milk is pumped the way the pallet's own fill point does
+  it: one pallet at a time, the emptiest first, at the pallet's rate (150 l/s when it has none). Empty pallets go
+  away. It leaves with the planned amount, or when nothing could be pumped for 2 seconds.
+- Auto. Prod. Refill also loads from the farm's animal barns (their loading points: milk tanks, slurry...), after the
+  silos, with the productions, fullest first (PROD-020, PROD-022). In game 2026-12-10 the Dairy's milk was reported
+  "out of stock" with full cow, buffalo and goat barns. The Fill Robot modes still leave barns out (ROBOT-013).
+
 ## 1.8.0.0
 
 - New mode Auto. Prod. Refill (7th in the menu, under Refuel/Repair). Set only the 2nd target at one of your

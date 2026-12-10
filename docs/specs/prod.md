@@ -26,11 +26,12 @@ the inputs. It never buys.
 - **PROD-013** The order is decided again at every trip, so a truck whose input is full moves on to another.
 
 ## Where from
-- **PROD-020** The storages are the farm's own silos and productions that hold the input (TRIP-012 levels), the
-  production being filled left out; buying stations and other storages don't count. Auto. Prod. Refill never buys.
+- **PROD-020** The storages are the farm's own silos, productions, animal barns and manure heaps that hold the input
+  (TRIP-012 levels; a barn's milk pallets too, TRIP-070), the production being filled left out; buying stations and other
+  storages don't count. Auto. Prod. Refill never buys.
 - **PROD-021** What other trucks are going to load at a storage (their planned load less what they have loaded) is
   taken off its level.
-- **PROD-022** Silos before productions, the fullest first, each with at least the smallest trip left and a pin whose
+- **PROD-022** Silos first, then productions, barns and manure heaps, the fullest first, each with at least the smallest trip left and a pin whose
   route passes within 15 m of its loading point (a storage without one is skipped, with a log line). Stock that no
   pin leads to: "no AutoDrive pin leads to a storage with <input> (<production>). Next input."
 - **PROD-023** The load is the input's room, no more than the storage has (with what is on board) and the vehicle

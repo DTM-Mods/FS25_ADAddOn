@@ -196,7 +196,7 @@ function getWorldTranslation(node) local p = NODES[node] return p.x, p.y, p.z en
 FILL_TYPES, FT = {}, {}
 local names = {"WHEAT", "BARLEY", "DIESEL", "DEF", "AIR", "ELECTRICCHARGE", "METHANE", "SILAGE", "HAY", "STRAW",
     "GRASS_WINDROW", "MINERAL_FEED", "MILK", "BUFFALOMILK", "GOATMILK", "ROUNDBALE", "SQUAREBALE_WHEAT", "WOODCHIPS",
-    "CARROT", "FORAGE", "POTATO", "SUGARBEET", "ONION", "SPINACH"}
+    "CARROT", "FORAGE", "POTATO", "SUGARBEET", "ONION", "SPINACH", "MANURE"}
 for i, name in ipairs(names) do
     local title = string.upper(string.sub(name, 1, 1)) .. string.lower(string.sub(name, 2))
     FILL_TYPES[i] = {index = i, name = name, title = title, pricePerLiter = 1}
@@ -215,6 +215,7 @@ g_currentMission = {
     time = 0,
     timeScale = 1,
     placeableSystem = {placeables = PLACEABLES},
+    vehicleSystem = {vehicles = {}},
     storageSystem = {getUnloadingStations = function(self) return UNLOADING_STATIONS end},
     nodeToObject = {},
     playerSystem = {getLocalPlayer = function(self) return {farmId = localFarm or 1} end},
@@ -439,6 +440,7 @@ function newPlaceable(opts)
     elseif opts.kind == "production" then p.spec_productionPoint = {}
     elseif opts.kind == "buy" then p.spec_buyingStation = {}
     elseif opts.kind == "husbandry" then p.spec_husbandry = {}
+    elseif opts.kind == "heap" then p.spec_manureHeap = {}
     end
     PLACEABLES[#PLACEABLES + 1] = p
     return p
@@ -561,7 +563,28 @@ local function addFillUnits(v, units)
         return u ~= nil and (u.supports == nil or u.supports[ft] == true)
     end
     function v:getFillUnitFillType(i) return self.units[i].fillType end
+    function v:getFillUnitFillLevel(i) return self.units[i].fillLevel end
     function v:getFillUnitFillLevelPercentage(i) local u = self.units[i] return u.fillLevel / u.capacity end
+    -- FillUnit:getFillUnitCanBeFilled: takes the type (empty or the same type) and has room
+    function v:getFillUnitCanBeFilled(i, ft)
+        local u = self.units[i]
+        return self:getFillUnitSupportsFillType(i, ft) and (u.fillType == ft or u.fillLevel < 0.5 or u.fillType == 0)
+            and u.fillLevel < u.capacity
+    end
+    -- FillUnit:addFillUnitFillLevel: the liters really added (or taken, negative); an empty pallet deletes itself
+    function v:addFillUnitFillLevel(farmId, i, delta, ft, toolType)
+        local u = self.units[i]
+        self.fillCalls = self.fillCalls or {}
+        self.fillCalls[#self.fillCalls + 1] = {farmId = farmId, delta = delta, ft = ft, toolType = toolType}
+        local applied = delta > 0 and math.min(delta, u.capacity - u.fillLevel) or math.max(delta, -u.fillLevel)
+        if applied > 0 then u.fillType = ft end
+        u.fillLevel = u.fillLevel + applied
+        if self.removeIfEmpty and u.fillLevel <= 0 and delta ~= 0 then
+            self.isDeleted = true
+            g_currentMission.vehicleSystem.vehicles[self] = nil
+        end
+        return applied
+    end
 end
 function newVehicle(opts)
     opts = opts or {}
@@ -581,7 +604,10 @@ function newVehicle(opts)
     function v:getIsSynchronized() return self.synced ~= false end
     function v:stopAutoDrive() self.stops = self.stops + 1 self.ad.stateModule.active = false end
     function v:getRootVehicle() return self end
-    v.ad = {stateModule = newStateModule(v), drivePathModule = {reached = false}, trailerModule = {vehicle = v, stopped = 0}}
+    v.ad = {stateModule = newStateModule(v), drivePathModule = {reached = false}, trailerModule = {vehicle = v, stopped = 0},
+        specialDrivingModule = {holds = 0, updates = 0}}
+    function v.ad.specialDrivingModule:stopVehicle() self.holds = self.holds + 1 end
+    function v.ad.specialDrivingModule:update(dt) self.updates = self.updates + 1 end
     function v.ad.drivePathModule:isTargetReached() return self.reached end
     function v.ad.trailerModule:stopLoading() self.stopped = self.stopped + 1 end
     ADAddOnSpec.onLoad(v, opts.savegame)
@@ -598,6 +624,35 @@ function newTrailer(root, opts)
     function t:getRootVehicle() return self.root end
     root.children[#root.children + 1] = t
     return t
+end
+-- a pallet standing on the ground (a vehicle of its own): level liters of fillType in a 5,000 l can that pumps into a
+-- vehicle at `rate` l/s (FillTriggerVehicle), farm 1, deleted when empty. pump = false: a pallet without a fill
+-- point (eggs, wool); mountedOn: loaded on that vehicle
+function newPallet(opts)
+    local p = {name = opts.name or "Pallet", farmId = opts.farm or 1, isPallet = true, rootNode = newNode(opts.x, opts.z),
+        spec_pallet = {fillUnitIndex = 1}, removeIfEmpty = true, mountedOn = opts.mountedOn}
+    if opts.pump ~= false then p.spec_fillTriggerVehicle = {litersPerSecond = opts.rate} end
+    addFillUnits(p, {{fillType = FT[opts.fillType or "GOATMILK"], fillLevel = opts.level or 5000, capacity = 5000}})
+    function p:getOwnerFarmId() return self.farmId end
+    function p:getRootVehicle() return self end
+    function p:getDynamicMountObject() return self.mountedOn end
+    g_currentMission.vehicleSystem.vehicles[p] = p
+    return p
+end
+-- an animal barn whose pallet spawner puts fillType out on pallets along spawn places {{x1, z1, x2, z2}, ...}
+function newPalletBarn(opts)
+    local p = newPlaceable({name = opts.name, farm = opts.farm, x = opts.x, z = opts.z, kind = "husbandry"})
+    local places = {}
+    for _, line in ipairs(opts.places) do
+        local dx, dz = line[3] - line[1], line[4] - line[2]
+        local width = math.sqrt(dx * dx + dz * dz)
+        places[#places + 1] = {startX = line[1], startY = 0, startZ = line[2], dirX = dx / width, dirY = 0, dirZ = dz / width,
+            width = width}
+    end
+    p.spec_husbandryPallets = {fillTypeIndexToPalletSpawner = {[FT[opts.fillType or "GOATMILK"]] = {spawnPlaces = places}}}
+    p.palletInfoUpdates = 0
+    function p:updatePalletInfo() self.palletInfoUpdates = self.palletInfoUpdates + 1 end
+    return p
 end
 -- the vehicle's own fuel tank: a Motorized consumer fill unit
 function addTank(v, fillTypeName, level, capacity)

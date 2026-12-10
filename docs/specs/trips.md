@@ -65,6 +65,24 @@ loading at that amount and ends the run with a message when there is nothing mor
 - **TRIP-051** The parking position is the map marker AutoDrive has as the vehicle's park destination; none is set
   when its number is under 1 or the marker doesn't exist.
 
+## Barn pallets
+Some maps put an animal barn's milk out as liquid pallets at the barn's pallet spawner (NF Marsch 4x: goat milk cans)
+instead of into a tank with a loading point, so AutoDrive and the loading points never see it.
+- **TRIP-070** For a milk type (MILK-001), every barn of the farm whose pallet spawner puts that milk out is a source.
+  Its level is the milk in the farm's own liquid pallets (pallets that pump into a vehicle) of that type standing
+  within 5 m of the spawner's spawn places; a pallet loaded on a vehicle doesn't count. Other pallet goods (wool,
+  eggs...) are left to AutoDrive and autoload trailers as before.
+- **TRIP-071** A barn's pallets count wherever a source is looked for: at the 1st target (TRIP-020, by the nearest
+  spawn place) and in the farm's storages (PROD-020). Their loading point is the middle of the spawn places; they are
+  named by the barn.
+- **TRIP-072** At the pickup the vehicle stands still and the milk is pumped from the pallets into it the way a
+  pallet's own fill point does it: one pallet at a time, the emptiest first, at the pallet's own rate (150 l/s when it
+  has none), only into fill units that take it, and the same amount comes off the pallet. An empty pallet goes away,
+  as the game does it.
+- **TRIP-073** The vehicle leaves when the planned amount (less 1 l) is on board, or when nothing could be pumped for
+  2 seconds (no pallet left, vehicle full). The log says `leaving the barn pallets with <l> l <fill type> (planned
+  <l>)` and the barn's pallet display is brought up to date.
+
 ## Messages and log
 - **TRIP-060** Messages go through AutoDrive's message system as "ADAddOn - <vehicle>: <text>" for 10 seconds, as a
   warning or an info; names go in as arguments, so a "%" in a name can't break the text. Each message is also in the

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <modDesc descVersion="116">
     <author>PropaineX</author>
-    <version>1.8.0.0</version>
+    <version>1.9.1.0</version>
     <title>
         <en>ADAddOn (AutoDrive Add-On)</en>
     </title>
@@ -16,16 +16,20 @@ Adds a green bar with an ON/OFF button and a mode menu on top of the AutoDrive w
 
 - Fill Robot - In Stock: set the 2nd target at a barn with a feeding robot. It fills every bin of the robot with feed from your own silos and productions, exactly what each bin still takes. It never buys: when a feed runs out it says so and goes on to the next bin.
 - Fill Robot $$$: the same, but when your farm has none of a feed left it buys it.
-- Milk Transport: moves all milk types from the barn (cow, buffalo, goat...) to the 2nd target, one type per load.
+- Milk Transport: moves all milk types from the barn (cow, buffalo, goat...) to the 2nd target, one type per load. Milk that a barn puts out on pallets (goat milk on some maps) counts too: set the 1st target by the pallets and the truck pumps them empty.
 - Bale Collection: with a Courseplay bale collector, AutoDrive takes each full load to the 2nd target, drives back to the field (1st target) and Courseplay carries on until the field is clear.
 - Top It Off: moves the selected fill type from the loading point to the tip until the tip is full. Each load is only what the tip still takes, so it never overfills. If the loading point runs out it says "Out of ...". If the tip gets full from somewhere else before the truck tips, it says "Overfill detected."
 - Refuel/Repair: drives to a diesel refuel point first, then to a workshop, using AutoDrive's own repair and refuel trips. It refuels from your own diesel storage first, then a station of your farm that sells diesel, then the nearest diesel station. Anything already at 95 % condition or fuel is skipped. Afterwards it parks at the AutoDrive parking position if you set one. Diesel only for now.
-- Auto. Prod. Refill: set the 2nd target at one of your productions (e.g. the vegetable factory). Each trip fills one of its inputs from your own silos and productions, exactly what it still takes. It never buys: when an input runs out it says so and goes on to the next. Several trucks can fill the same production: each one counts what the others are bringing, they spread over the inputs first, and a truck whose input is full moves on to the one that needs the most.
+- Auto. Prod. Refill: set the 2nd target at one of your productions (e.g. the vegetable factory). Each trip fills one of its inputs from your own silos, productions, animal barns (milk on pallets included) and manure heaps, exactly what it still takes. It never buys: when an input runs out it says so and goes on to the next. Several trucks can fill the same production: each one counts what the others are bringing, they spread over the inputs first, and a truck whose input is full moves on to the one that needs the most.
 
 When a job ends, finished or stopped with a message, AutoDrive stops and the button switches itself OFF.
 
-Changelog 1.8.0.0:
-- New mode Auto. Prod. Refill: fills a production's inputs from your own storage. You only set the 2nd target. Several trucks can work on one production together.]]></en>
+Changelog 1.9.1.0:
+- Auto. Prod. Refill also takes from your manure heaps: a BGA no longer says "Manure out of stock" while the heap is full.
+
+Changelog 1.9.0.0:
+- Milk on pallets: milk that a barn puts out on pallets (goat milk cans on some maps) is now seen everywhere ADAddOn looks for a source. At the pickup the truck pumps the pallets empty, one at a time, at the pallet's own rate; empty pallets go away.
+- Auto. Prod. Refill also takes milk and other output from your animal barns, not only from silos and productions.]]></en>
         <de><![CDATA[Beschreibung: Fügt dem AutoDrive-Modus "Abholen und Liefern" neue Aufträge hinzu: Fütterungsroboter befüllen, Milchtransport, Ballen sammeln mit Courseplay, einen Abladeort auffüllen, Fahrten zum Tanken und Reparieren sowie deine Produktionen auffüllen.
 Tastenkombinationen: keine, alles wird mit der Maus bedient: der EIN/AUS-Schalter und das Modus-Menü in der grünen Leiste oben im AutoDrive-Fenster.
 GitHub: https://github.com/DTM-Mods/FS25_ADAddOn
@@ -36,16 +40,20 @@ Fügt oben im AutoDrive-Fenster eine grüne Leiste mit einem EIN/AUS-Schalter un
 
 - Fill Robot - In Stock: setze das 2. Ziel an einen Stall mit Fütterungsroboter. Er füllt jeden Behälter des Roboters mit Futter aus deinen eigenen Silos und Produktionen, genau so viel, wie jeder Behälter noch aufnimmt. Er kauft nie: geht ein Futter aus, meldet er das und macht mit dem nächsten Behälter weiter.
 - Fill Robot $$$: genauso, aber wenn dein Hof von einem Futter nichts mehr hat, wird es gekauft.
-- Milk Transport: bringt alle Milchsorten aus dem Stall (Kuh, Büffel, Ziege...) zum 2. Ziel, eine Sorte pro Ladung.
+- Milk Transport: bringt alle Milchsorten aus dem Stall (Kuh, Büffel, Ziege...) zum 2. Ziel, eine Sorte pro Ladung. Milch, die ein Stall auf Paletten ausgibt (Ziegenmilch auf manchen Karten), zählt auch: setze das 1. Ziel an die Paletten und der LKW pumpt sie leer.
 - Bale Collection: mit einem Courseplay-Ballensammler bringt AutoDrive jede volle Ladung zum 2. Ziel, fährt zurück aufs Feld (1. Ziel) und Courseplay macht weiter, bis das Feld leer ist.
 - Top It Off: bringt die gewählte Fruchtsorte vom Ladeort zum Abladeort, bis dieser voll ist. Jede Ladung ist nur so groß, wie der Abladeort noch aufnimmt, sodass er nie überfüllt wird. Geht dem Ladeort die Ware aus, erscheint "Out of ...". Wird der Abladeort von anderer Seite voll, bevor der LKW ablädt, erscheint "Overfill detected."
 - Refuel/Repair: fährt zuerst zu einer Diesel-Tankstelle, dann zu einer Werkstatt, mit den eigenen Reparatur- und Tankfahrten von AutoDrive. Getankt wird zuerst aus deinem eigenen Diesellager, dann an einer Verkaufsstelle deines Hofs, die Diesel verkauft, dann an der nächsten Diesel-Tankstelle. Was schon bei 95 % Zustand oder Tankfüllung ist, wird übersprungen. Danach parkt das Fahrzeug an der AutoDrive-Parkposition, falls du eine gesetzt hast. Vorerst nur Diesel.
-- Auto. Prod. Refill: setze das 2. Ziel an eine deiner Produktionen (z. B. die Gemüsefabrik). Jede Fahrt füllt einen ihrer Eingänge aus deinen eigenen Silos und Produktionen, genau so viel, wie er noch aufnimmt. Er kauft nie: geht ein Eingang aus, meldet er das und macht mit dem nächsten weiter. Mehrere LKW können dieselbe Produktion füllen: jeder rechnet mit, was die anderen bringen, sie verteilen sich zuerst auf die Eingänge, und ein LKW, dessen Eingang voll ist, wechselt zu dem, der am meisten braucht.
+- Auto. Prod. Refill: setze das 2. Ziel an eine deiner Produktionen (z. B. die Gemüsefabrik). Jede Fahrt füllt einen ihrer Eingänge aus deinen eigenen Silos, Produktionen, Ställen (Milch auf Paletten eingeschlossen) und Misthaufen, genau so viel, wie er noch aufnimmt. Er kauft nie: geht ein Eingang aus, meldet er das und macht mit dem nächsten weiter. Mehrere LKW können dieselbe Produktion füllen: jeder rechnet mit, was die anderen bringen, sie verteilen sich zuerst auf die Eingänge, und ein LKW, dessen Eingang voll ist, wechselt zu dem, der am meisten braucht.
 
 Wenn ein Auftrag endet, erledigt oder mit einer Meldung abgebrochen, hält AutoDrive an und der Schalter schaltet sich selbst AUS.
 
-Changelog 1.8.0.0:
-- Neuer Modus Auto. Prod. Refill: füllt die Eingänge einer Produktion aus deinem eigenen Lager. Du setzt nur das 2. Ziel. Mehrere LKW können zusammen an einer Produktion arbeiten.]]></de>
+Changelog 1.9.1.0:
+- Auto. Prod. Refill nimmt jetzt auch aus deinen Misthaufen: eine BGA meldet nicht mehr "Manure out of stock", während der Misthaufen voll ist.
+
+Changelog 1.9.0.0:
+- Milch auf Paletten: Milch, die ein Stall auf Paletten ausgibt (Ziegenmilch-Kannen auf manchen Karten), wird jetzt überall gefunden, wo ADAddOn nach einer Quelle sucht. Am Ladeort pumpt der LKW die Paletten leer, eine nach der anderen, mit der Pumpleistung der Palette; leere Paletten verschwinden.
+- Auto. Prod. Refill nimmt jetzt auch Milch und andere Erzeugnisse aus deinen Ställen, nicht nur aus Silos und Produktionen.]]></de>
     </description>
     <iconFilename>icon_ADAddOn.dds</iconFilename>
     <multiplayer supported="true"/>

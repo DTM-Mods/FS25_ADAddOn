@@ -7,7 +7,8 @@
 --     itself (see the "Fill feeding robot mode" section). Without an AutoDrive target over any robot tipping point it tops off
 --     the 2nd target with the selected feed instead: exactly what it still takes, the last load only what's missing.
 --   * Milk Transport: every milk type the 1st target has (cow, buffalo, goat, mod milks) to the 2nd target, one type
---     per load, then it stops and says it's done.
+--     per load, then it stops and says it's done. A barn that puts its milk out on pallets (goat milk on some maps)
+--     counts too, in every mode: see "Barn pallets".
 --   * Bale Collection: 1st target = the field's pin, 2nd target = where the bales go. AutoDrive's Courseplay helper is
 --     switched on, so Courseplay collects, AutoDrive delivers each full load and hands back to Courseplay at the field
 --     until the field is clear.
@@ -559,6 +560,189 @@ function ADAddOn.getFreeCapacity(unloadTrigger, fillType, farmId)
 end
 
 ------------------------------------------------------------------------------------------------------------------------
+-- Barn pallets (spec TRIP-070..073): some maps put a barn's milk out as liquid pallets at the barn's pallet spawner
+-- (NF Marsch 4x: goat milk cans, animals.xml output <pallets fillType="GOATMILK">) instead of into a tank with a
+-- loading point, so AutoDrive and the loading points never see it. A barn's pallets are a source like a loading
+-- point: a table with the fields the rest of the add-on reads (source:getAllFillLevels, source.owningPlaceable,
+-- fillTypes) plus isPalletSource. At the pickup the milk is pumped the way the pallet's own fill point does it
+-- (FillTrigger:fillVehicle): the pallet's liters per second, a fill unit that can take it, then the same amount off
+-- the pallet; an empty pallet deletes itself (fillUnits#removeVehicleIfEmpty).
+------------------------------------------------------------------------------------------------------------------------
+
+-- a pallet still counts as at the barn this far (m) from a spawn place line (pushed aside, not on the line)
+ADAddOn.PALLET_AREA_SLACK = 5
+-- pump rate when the pallet has none of its own (the NF Marsch goat milk can has 150)
+ADAddOn.PALLET_LITERS_PER_SECOND = 150
+-- at the pickup with nothing pumped for this long: leave with what's on board
+ADAddOn.PALLET_IDLE_WAIT = 2000
+
+-- one source per barn and fill type, so a planned job keeps pointing at the same one
+ADAddOn.palletSources = setmetatable({}, {__mode = "k"})
+
+-- a liquid pallet of the farm with this fill type in it, standing on its own (not loaded on a vehicle)
+local function isPumpablePallet(object, fillType, farmId)
+    if type(object) ~= "table" or object.isDeleted or not object.isPallet or object.spec_pallet == nil
+        or object.spec_fillTriggerVehicle == nil or object.rootNode == nil or not entityExists(object.rootNode) then
+        return false
+    end
+    local index = object.spec_pallet.fillUnitIndex
+    if object:getFillUnitFillType(index) ~= fillType or object:getFillUnitFillLevel(index) < ADAddOn.MIN_AMOUNT then
+        return false
+    end
+    if object.getOwnerFarmId ~= nil and object:getOwnerFarmId() ~= farmId then
+        return false
+    end
+    -- cargo on a trailer is not the barn's stock
+    if object.getDynamicMountObject ~= nil and object:getDynamicMountObject() ~= nil then
+        return false
+    end
+    return object.getRootVehicle == nil or object:getRootVehicle() == object
+end
+
+-- ground distance (m) from a point to a spawn place: the line from its start along its direction for its width
+-- (PalletSpawner:getAllPallets searches the same line)
+local function distanceToPlace(place, x, z)
+    local t = (x - place.startX) * place.dirX + (z - place.startZ) * place.dirZ
+    t = math.max(0, math.min(place.width, t))
+    return MathUtil.vector2Length(x - (place.startX + place.dirX * t), z - (place.startZ + place.dirZ * t))
+end
+
+local function isValidPlace(place)
+    return type(place) == "table" and type(place.startX) == "number" and type(place.startZ) == "number"
+        and type(place.dirX) == "number" and type(place.dirZ) == "number" and type(place.width) == "number"
+end
+
+-- the pallets of a barn pallet source, as they stand now
+function ADAddOn.getSourcePallets(source, farmId)
+    local pallets = {}
+    local vehicleSystem = g_currentMission ~= nil and g_currentMission.vehicleSystem or nil
+    if vehicleSystem == nil or type(vehicleSystem.vehicles) ~= "table" then
+        return pallets
+    end
+    for _, object in pairs(vehicleSystem.vehicles) do
+        if isPumpablePallet(object, source.fillType, farmId) then
+            local x, _, z = getWorldTranslation(object.rootNode)
+            for _, place in ipairs(source.places) do
+                if distanceToPlace(place, x, z) <= ADAddOn.PALLET_AREA_SLACK then
+                    table.insert(pallets, object)
+                    break
+                end
+            end
+        end
+    end
+    return pallets
+end
+
+function ADAddOn.getPalletLevel(source, farmId)
+    local total = 0
+    for _, pallet in ipairs(ADAddOn.getSourcePallets(source, farmId)) do
+        total = total + pallet:getFillUnitFillLevel(pallet.spec_pallet.fillUnitIndex)
+    end
+    return total
+end
+
+-- how far (m) a point is from a barn pallet source's nearest spawn place
+function ADAddOn.getPalletSourceDistance(source, x, z)
+    local best = math.huge
+    for _, place in ipairs(source.places) do
+        best = math.min(best, distanceToPlace(place, x, z))
+    end
+    return best
+end
+
+local function newPalletSource(placeable, fillType, places)
+    local source = {isPalletSource = true, fillType = fillType, places = places, fillTypes = {[fillType] = true}, isLoading = false}
+    local sumX, sumZ = 0, 0
+    for _, place in ipairs(places) do
+        sumX = sumX + place.startX + place.dirX * place.width / 2
+        sumZ = sumZ + place.startZ + place.dirZ * place.width / 2
+    end
+    source.x, source.z = sumX / #places, sumZ / #places
+    source.source = {owningPlaceable = placeable}
+    function source.source.getAllFillLevels(_, farmId)
+        return {[fillType] = ADAddOn.getPalletLevel(source, farmId)}
+    end
+    return source
+end
+
+-- the farm's barns whose pallet spawner puts this milk type out: one source each
+function ADAddOn.getPalletSources(fillType, farmId)
+    local list = {}
+    local placeables = g_currentMission ~= nil and g_currentMission.placeableSystem ~= nil and g_currentMission.placeableSystem.placeables or nil
+    if placeables == nil or fillType == nil or not ADAddOn.isMilk(fillType) then
+        return list
+    end
+    for _, placeable in pairs(placeables) do
+        local spec = placeable.spec_husbandryPallets
+        local spawner = spec ~= nil and type(spec.fillTypeIndexToPalletSpawner) == "table" and spec.fillTypeIndexToPalletSpawner[fillType] or nil
+        local owner = placeable.getOwnerFarmId ~= nil and placeable:getOwnerFarmId() or nil
+        if type(spawner) == "table" and owner == farmId then
+            local cache = ADAddOn.palletSources[placeable]
+            if cache == nil then
+                cache = {}
+                ADAddOn.palletSources[placeable] = cache
+            end
+            local source = cache[fillType]
+            if source == nil then
+                local places = {}
+                local all = type(spawner.fillTypeToSpawnPlaces) == "table" and spawner.fillTypeToSpawnPlaces[fillType] or spawner.spawnPlaces
+                for _, place in ipairs(type(all) == "table" and all or {}) do
+                    if isValidPlace(place) then
+                        table.insert(places, place)
+                    end
+                end
+                source = #places > 0 and newPalletSource(placeable, fillType, places) or false
+                cache[fillType] = source
+            end
+            if source then
+                table.insert(list, source)
+            end
+        end
+    end
+    return list
+end
+
+-- one frame of pumping at the pickup: liters moved from the barn's pallets into the vehicle (at most `want`)
+function ADAddOn.pumpFromPallets(vehicle, job, dt)
+    local want = job.loadTarget - ADAddOn.getLoaded(vehicle, job.fillType)
+    if want < ADAddOn.MIN_AMOUNT then
+        return 0
+    end
+    local farmId = vehicle:getOwnerFarmId()
+    local pallet = job.pumpPallet
+    if not isPumpablePallet(pallet, job.fillType, farmId) then
+        -- the emptiest first: an empty pallet goes away and the barn gets its spot back
+        pallet = nil
+        for _, p in ipairs(ADAddOn.getSourcePallets(job.source, farmId)) do
+            if pallet == nil or p:getFillUnitFillLevel(p.spec_pallet.fillUnitIndex) < pallet:getFillUnitFillLevel(pallet.spec_pallet.fillUnitIndex) then
+                pallet = p
+            end
+        end
+        job.pumpPallet = pallet
+        if pallet == nil then
+            return 0
+        end
+    end
+    local palletIndex = pallet.spec_pallet.fillUnitIndex
+    local rate = tonumber(pallet.spec_fillTriggerVehicle.litersPerSecond) or ADAddOn.PALLET_LITERS_PER_SECOND
+    local delta = math.min(rate * 0.001 * dt, want, pallet:getFillUnitFillLevel(palletIndex))
+    for _, v in ipairs(vehicle:getChildVehicles()) do
+        if v.spec_fillUnit ~= nil and v.getFillUnits ~= nil and v.getFillUnitCanBeFilled ~= nil and v.addFillUnitFillLevel ~= nil then
+            for index in ipairs(v:getFillUnits()) do
+                if not ADAddOn.isConsumerFillUnit(v, index) and v:getFillUnitCanBeFilled(index, job.fillType) then
+                    local applied = v:addFillUnitFillLevel(farmId, index, delta, job.fillType, ToolType.TRIGGER, nil)
+                    if applied > 0 then
+                        pallet:addFillUnitFillLevel(farmId, palletIndex, -applied, job.fillType, ToolType.TRIGGER, nil)
+                        return applied
+                    end
+                end
+            end
+        end
+    end
+    return 0
+end
+
+------------------------------------------------------------------------------------------------------------------------
 -- Finding the source (pickup) and destination (deliver) at the AutoDrive targets
 ------------------------------------------------------------------------------------------------------------------------
 
@@ -595,6 +779,13 @@ function ADAddOn.findSource(vehicle, markerId, fillType, farmId)
                     best, bestDistance = trigger, distance
                 end
             end
+        end
+    end
+    -- a barn's milk pallets count like a loading point (TRIP-071)
+    for _, source in ipairs(ADAddOn.getPalletSources(fillType, farmId)) do
+        local distance = ADAddOn.getPalletSourceDistance(source, markerX, markerZ)
+        if distance < bestDistance then
+            best, bestDistance = source, distance
         end
     end
     return best
@@ -1317,6 +1508,13 @@ function ADAddOn.logSurroundings(vehicle, fillType, farmId)
                 end
             end
         end
+        for _, source in ipairs(ADAddOn.getPalletSources(fillType, farmId)) do
+            local distance = ADAddOn.getPalletSourceDistance(source, first.x, first.z)
+            if distance < 150 then
+                ADAddOn.log(vehicle, "  near 1st target: '%s' milk pallets at %.0f m, %s l", ADAddOn.nameOf(source), distance,
+                    tostring(ADAddOn.getPalletLevel(source, farmId)))
+            end
+        end
     end
     if second ~= nil and g_currentMission.placeableSystem ~= nil then
         for _, placeable in pairs(g_currentMission.placeableSystem.placeables) do
@@ -1705,6 +1903,10 @@ function ADAddOn.findTargetAt(vehicle, x, z, radius)
 end
 
 local function getTriggerPosition(trigger)
+    if trigger.isPalletSource then
+        -- a barn's milk pallets: the middle of its spawn places (TRIP-071)
+        return trigger.x, trigger.z
+    end
     local node = trigger.aiNode
     if node == nil or not entityExists(node) then
         node = trigger.triggerNode or trigger.exactFillRootNode
@@ -1773,7 +1975,8 @@ local function findBinTarget(vehicle, binInfo, fallbackMarker)
     return nil
 end
 
--- what kind of storage a load trigger belongs to: "silo", "production", "buy" or nil (barn, other)
+-- what kind of storage a load trigger belongs to: "silo", "production", "barn" (an animal barn's output, e.g. its milk
+-- tank), "heap" (a manure heap placeable, e.g. FS25_Fed_Mods_Pack manureHeap.xml), "buy" or nil (other)
 local function getSourceKind(trigger, farmId)
     local station = trigger.source
     local placeable = station ~= nil and station.owningPlaceable or nil
@@ -1793,17 +1996,28 @@ local function getSourceKind(trigger, farmId)
     if placeable.spec_silo ~= nil then
         return "silo"
     end
+    if placeable.spec_husbandry ~= nil or placeable.spec_husbandryAnimals ~= nil then
+        return "barn"
+    end
+    if placeable.spec_manureHeap ~= nil then
+        return "heap"
+    end
     return nil
 end
 
--- every storage of the farm that has the fill type: {trigger, kind, level, placeable}, one per storage
-function ADAddOn.getFeedSources(fillType, farmId)
+-- every storage of the farm that has the fill type: {trigger, kind, level, placeable}, one per storage.
+-- withBarns: animal barns (their loading points and their milk pallets) and manure heaps count too (Auto. Prod.
+-- Refill, PROD-020); the Fill Robot modes leave them out (ROBOT-013)
+function ADAddOn.getFeedSources(fillType, farmId, withBarns)
     local sources, seen = {}, {}
     for _, trigger in pairs(ADAddOn.AD.ADTriggerManager.getLoadTriggers()) do
         if trigger.source ~= nil and trigger.source.getAllFillLevels ~= nil and trigger.loadTriggerCallback ~= nil
             and (trigger.fillTypes == nil or trigger.fillTypes[fillType]) and trigger.triggerNode ~= nil and entityExists(trigger.triggerNode) then
             local kind = getSourceKind(trigger, farmId)
             local placeable = trigger.source.owningPlaceable
+            if (kind == "barn" or kind == "heap") and not withBarns then
+                kind = nil
+            end
             if kind ~= nil and not seen[placeable] then
                 local level = kind == "buy" and math.huge or ADAddOn.getSourceLevel(trigger, fillType, farmId)
                 if level > 0 then
@@ -1811,6 +2025,15 @@ function ADAddOn.getFeedSources(fillType, farmId)
                     table.insert(sources, {trigger = trigger, kind = kind, level = level, placeable = placeable})
                 end
             end
+        end
+    end
+    -- a barn's milk pallets (TRIP-071)
+    for _, source in ipairs(withBarns and ADAddOn.getPalletSources(fillType, farmId) or {}) do
+        local placeable = source.source.owningPlaceable
+        local level = not seen[placeable] and ADAddOn.getPalletLevel(source, farmId) or 0
+        if level > 0 then
+            seen[placeable] = true
+            table.insert(sources, {trigger = source, kind = "pallets", level = level, placeable = placeable})
         end
     end
     return sources
@@ -2494,7 +2717,7 @@ function ADAddOn.planProdRun(mode, farmId)
         else
             -- own storages, what the other trucks are going to load there taken off
             local sources, stock, stockBefore = {}, 0, 0
-            for _, source in ipairs(ADAddOn.getFeedSources(fillType, farmId)) do
+            for _, source in ipairs(ADAddOn.getFeedSources(fillType, farmId, true)) do
                 if source.kind ~= "buy" and source.placeable ~= run.placeable then
                     local taken = reserved[source.placeable] ~= nil and reserved[source.placeable][fillType] or 0
                     stockBefore = stockBefore + source.level
@@ -2751,6 +2974,28 @@ function ADAddOn.loadTaskUpdate(task, superFunc, dt)
     local vehicle = task.vehicle
     local spec = getSpec(vehicle)
     local job = spec ~= nil and spec.job or nil
+    if job ~= nil and g_server ~= nil and job.source ~= nil and job.source.isPalletSource
+        and task.state == ADAddOn.AD.LoadAtDestinationTask.STATE_DRIVING and vehicle.ad.drivePathModule:isTargetReached() then
+        -- a barn's milk pallets: no loading point for AutoDrive, the add-on pumps them (TRIP-072, TRIP-073)
+        local driving = vehicle.ad.specialDrivingModule
+        if driving ~= nil then
+            driving:stopVehicle()
+            driving:update(dt)
+        end
+        local moved = ADAddOn.pumpFromPallets(vehicle, job, dt)
+        job.palletIdle = moved > 0 and 0 or (job.palletIdle or 0) + dt
+        local loaded = ADAddOn.getLoaded(vehicle, job.fillType)
+        if loaded >= job.loadTarget - ADAddOn.MIN_AMOUNT or job.palletIdle >= ADAddOn.PALLET_IDLE_WAIT then
+            ADAddOn.log(vehicle, "leaving the barn pallets with %s l %s (planned %s)", tostring(loaded), getFillTypeName(job.fillType), tostring(job.loadTarget))
+            local barn = job.source.source.owningPlaceable
+            if barn ~= nil and barn.updatePalletInfo ~= nil then
+                barn:updatePalletInfo()
+            end
+            job.pumpPallet = nil
+            task:finished()
+        end
+        return
+    end
     if job ~= nil and g_server ~= nil and task.state == ADAddOn.AD.LoadAtDestinationTask.STATE_DRIVING
         and vehicle.ad.drivePathModule:isTargetReached() and (job.source == nil or not job.source.isLoading) then
         local loaded = ADAddOn.getLoaded(vehicle, job.fillType)
