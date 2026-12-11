@@ -301,6 +301,39 @@ def end_of_a_run():
 
 
 @test
+def never_water():
+    # the factory takes water too, with the most room of all, and the silo has plenty
+    water = ("pp.inputFillTypeIds[FT.WATER] = true; pp.storage.fillLevels[FT.WATER] = 0; "
+             "pp.storage.capacities[FT.WATER] = 100000; factoryPoint.takes[FT.WATER] = true; "
+             "siloTrigger.source.levels[FT.WATER] = 500000")
+    game = new_game()
+    prod(game, water)
+    game.run("names = {}; for _, ft in ipairs(ADAddOn.getProductionInputs(pp)) do names[#names + 1] = FILL_TYPES[ft].name end")
+    check("WATER" not in list(game.ev("names").values()), "PROD-005 water is not an input")
+    start(game)
+    plan(game)
+    check(planned(game)[0] == "POTATO", f"PROD-005 water is never planned, even with the most room: {planned(game)}")
+    game = new_game()
+    prod(game, water + "; pp.inputFillTypeIds = {[FT.WATER] = true}")
+    start(game)
+    plan(game)
+    check(game.ev("spec.job") is None and texts(game) == ["this vehicle can't carry anything Veggie factory takes. Stopped."],
+          f"PROD-005 a production that only takes water: nothing to plan {texts(game)}")
+    game = new_game()
+    prod(game, water + "; v.units[1].fillType = FT.WATER; v.units[1].fillLevel = 8000")
+    start(game)
+    plan(game)
+    check(texts(game) == ["Water on board, Auto. Prod. Refill doesn't move water. Unload it. Stopped."]
+          and game.ev("task.kind") == "stop" and game.ev("spec.job") is None,
+          f"PROD-005 water on board: stopped where it is {texts(game)}")
+    game = new_game()
+    prod(game, water + "; v.units[1].fillType = FT.WATER; v.units[1].fillLevel = 8000")
+    start(game)
+    plan(game, kind="unload")
+    check(game.ev("spec.deliver") is None, "PROD-005 water on board is never delivered")
+
+
+@test
 def a_truck_moves_on_when_its_input_is_full():
     game = new_game()
     prod(game, 'for i = 2, 5 do _G["t" .. i] = truck("Truck " .. i) end')

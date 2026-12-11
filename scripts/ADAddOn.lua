@@ -2509,11 +2509,17 @@ local function getProductionUnloadTriggers(pp)
     return list
 end
 
--- a production's input fill types: its input list and the inputs of every production line
+-- Auto. Prod. Refill never moves water (user, 2026-12-10: productions have auto watering; Top It Off moves water)
+function ADAddOn.isProdExcluded(fillType)
+    return FillType.WATER ~= nil and fillType == FillType.WATER
+end
+
+-- a production's input fill types: its input list and the inputs of every production line, water left out
 function ADAddOn.getProductionInputs(pp)
     local list, seen = {}, {}
     local function add(fillType)
-        if type(fillType) == "number" and not seen[fillType] and g_fillTypeManager:getFillTypeByIndex(fillType) ~= nil then
+        if type(fillType) == "number" and not seen[fillType] and not ADAddOn.isProdExcluded(fillType)
+            and g_fillTypeManager:getFillTypeByIndex(fillType) ~= nil then
             seen[fillType] = true
             table.insert(list, fillType)
         end
@@ -2667,6 +2673,10 @@ function ADAddOn.planProdRun(mode, farmId)
     end
     local onBoard = {}
     for _, fillType in ipairs(ADAddOn.getAllLoadedTypes(vehicle)) do
+        if ADAddOn.isProdExcluded(fillType) then
+            ADAddOn.sendMessage(vehicle, true, "%s on board, Auto. Prod. Refill doesn't move water. Unload it. Stopped.", getFillTypeTitle(fillType))
+            return endProdRun(mode)
+        end
         if not isInput[fillType] then
             ADAddOn.sendMessage(vehicle, true, "%s on board, %s doesn't take it. Unload it. Stopped.", getFillTypeTitle(fillType), prodName)
             return endProdRun(mode)
@@ -2798,7 +2808,7 @@ function ADAddOn.planProdDelivery(mode, farmId)
         return
     end
     for _, fillType in ipairs(ADAddOn.getAllLoadedTypes(vehicle)) do
-        local destination = getProductionTrigger(vehicle, pp, fillType)
+        local destination = not ADAddOn.isProdExcluded(fillType) and getProductionTrigger(vehicle, pp, fillType) or nil
         if destination ~= nil and ADAddOn.getProductionRoom(pp, fillType) >= ADAddOn.MIN_AMOUNT then
             local second = vehicle.ad.stateModule:getSecondMarker()
             spec.deliver = {fillType = fillType, destination = destination, markerId = second.id}

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <modDesc descVersion="116">
     <author>PropaineX</author>
-    <version>1.9.1.0</version>
+    <version>1.9.2.0</version>
     <title>
         <en>ADAddOn (AutoDrive Add-On)</en>
     </title>
@@ -20,9 +20,12 @@ Adds a green bar with an ON/OFF button and a mode menu on top of the AutoDrive w
 - Bale Collection: with a Courseplay bale collector, AutoDrive takes each full load to the 2nd target, drives back to the field (1st target) and Courseplay carries on until the field is clear.
 - Top It Off: moves the selected fill type from the loading point to the tip until the tip is full. Each load is only what the tip still takes, so it never overfills. If the loading point runs out it says "Out of ...". If the tip gets full from somewhere else before the truck tips, it says "Overfill detected."
 - Refuel/Repair: drives to a diesel refuel point first, then to a workshop, using AutoDrive's own repair and refuel trips. It refuels from your own diesel storage first, then a station of your farm that sells diesel, then the nearest diesel station. Anything already at 95 % condition or fuel is skipped. Afterwards it parks at the AutoDrive parking position if you set one. Diesel only for now.
-- Auto. Prod. Refill: set the 2nd target at one of your productions (e.g. the vegetable factory). Each trip fills one of its inputs from your own silos, productions, animal barns (milk on pallets included) and manure heaps, exactly what it still takes. It never buys: when an input runs out it says so and goes on to the next. Several trucks can fill the same production: each one counts what the others are bringing, they spread over the inputs first, and a truck whose input is full moves on to the one that needs the most.
+- Auto. Prod. Refill: set the 2nd target at one of your productions (e.g. the vegetable factory). Each trip fills one of its inputs from your own silos, productions, animal barns (milk on pallets included) and manure heaps, exactly what it still takes. Water is never moved (productions have auto watering; use Top It Off for water). It never buys: when an input runs out it says so and goes on to the next. Several trucks can fill the same production: each one counts what the others are bringing, they spread over the inputs first, and a truck whose input is full moves on to the one that needs the most.
 
 When a job ends, finished or stopped with a message, AutoDrive stops and the button switches itself OFF.
+
+Changelog 1.9.2.0:
+- Auto. Prod. Refill never moves water any more: no more trucks loaded with water the production can't use. A truck that starts with water on board stops and asks you to unload it.
 
 Changelog 1.9.1.0:
 - Auto. Prod. Refill also takes from your manure heaps: a BGA no longer says "Manure out of stock" while the heap is full.
@@ -44,9 +47,12 @@ Fügt oben im AutoDrive-Fenster eine grüne Leiste mit einem EIN/AUS-Schalter un
 - Bale Collection: mit einem Courseplay-Ballensammler bringt AutoDrive jede volle Ladung zum 2. Ziel, fährt zurück aufs Feld (1. Ziel) und Courseplay macht weiter, bis das Feld leer ist.
 - Top It Off: bringt die gewählte Fruchtsorte vom Ladeort zum Abladeort, bis dieser voll ist. Jede Ladung ist nur so groß, wie der Abladeort noch aufnimmt, sodass er nie überfüllt wird. Geht dem Ladeort die Ware aus, erscheint "Out of ...". Wird der Abladeort von anderer Seite voll, bevor der LKW ablädt, erscheint "Overfill detected."
 - Refuel/Repair: fährt zuerst zu einer Diesel-Tankstelle, dann zu einer Werkstatt, mit den eigenen Reparatur- und Tankfahrten von AutoDrive. Getankt wird zuerst aus deinem eigenen Diesellager, dann an einer Verkaufsstelle deines Hofs, die Diesel verkauft, dann an der nächsten Diesel-Tankstelle. Was schon bei 95 % Zustand oder Tankfüllung ist, wird übersprungen. Danach parkt das Fahrzeug an der AutoDrive-Parkposition, falls du eine gesetzt hast. Vorerst nur Diesel.
-- Auto. Prod. Refill: setze das 2. Ziel an eine deiner Produktionen (z. B. die Gemüsefabrik). Jede Fahrt füllt einen ihrer Eingänge aus deinen eigenen Silos, Produktionen, Ställen (Milch auf Paletten eingeschlossen) und Misthaufen, genau so viel, wie er noch aufnimmt. Er kauft nie: geht ein Eingang aus, meldet er das und macht mit dem nächsten weiter. Mehrere LKW können dieselbe Produktion füllen: jeder rechnet mit, was die anderen bringen, sie verteilen sich zuerst auf die Eingänge, und ein LKW, dessen Eingang voll ist, wechselt zu dem, der am meisten braucht.
+- Auto. Prod. Refill: setze das 2. Ziel an eine deiner Produktionen (z. B. die Gemüsefabrik). Jede Fahrt füllt einen ihrer Eingänge aus deinen eigenen Silos, Produktionen, Ställen (Milch auf Paletten eingeschlossen) und Misthaufen, genau so viel, wie er noch aufnimmt. Wasser wird nie gefahren (Produktionen werden automatisch bewässert; für Wasser Top It Off nutzen). Er kauft nie: geht ein Eingang aus, meldet er das und macht mit dem nächsten weiter. Mehrere LKW können dieselbe Produktion füllen: jeder rechnet mit, was die anderen bringen, sie verteilen sich zuerst auf die Eingänge, und ein LKW, dessen Eingang voll ist, wechselt zu dem, der am meisten braucht.
 
 Wenn ein Auftrag endet, erledigt oder mit einer Meldung abgebrochen, hält AutoDrive an und der Schalter schaltet sich selbst AUS.
+
+Changelog 1.9.2.0:
+- Auto. Prod. Refill fährt kein Wasser mehr: keine LKW mehr voller Wasser, das die Produktion nicht braucht. Ein LKW, der mit Wasser an Bord startet, hält an und bittet dich, es abzuladen.
 
 Changelog 1.9.1.0:
 - Auto. Prod. Refill nimmt jetzt auch aus deinen Misthaufen: eine BGA meldet nicht mehr "Manure out of stock", während der Misthaufen voll ist.

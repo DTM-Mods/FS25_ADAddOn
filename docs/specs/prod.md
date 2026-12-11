@@ -9,7 +9,10 @@ the inputs. It never buys.
   target is set to the 2nd target's pin, so AutoDrive starts (each trip then sets the real one).
 - **PROD-002** The production is the farm's own production point with an unload point (of its unloading station)
   within the train's length plus 30 m of the 2nd target's pin; of several, the one with the unload point nearest
-  the pin. Its inputs are its input fill types (and every input of its production lines).
+  the pin. Its inputs are its input fill types (and every input of its production lines), water left out.
+- **PROD-005** Auto. Prod. Refill never moves water: water is never planned, loaded or delivered (productions have
+  auto watering; Top It Off moves water when the player wants it). Water on board: "Water on board, Auto. Prod.
+  Refill doesn't move water. Unload it. Stopped." and the run stops where it is.
 - **PROD-003** No such production: the player is warned "2nd target <name> is not at a production of this farm.
   Stopped." and the run stops without driving anywhere. A 2nd target without a waypoint is warned the same way.
 - **PROD-004** The pin the player picked stays the 2nd target for every trip; the delivery goes to it.

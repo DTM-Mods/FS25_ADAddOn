@@ -196,13 +196,13 @@ function getWorldTranslation(node) local p = NODES[node] return p.x, p.y, p.z en
 FILL_TYPES, FT = {}, {}
 local names = {"WHEAT", "BARLEY", "DIESEL", "DEF", "AIR", "ELECTRICCHARGE", "METHANE", "SILAGE", "HAY", "STRAW",
     "GRASS_WINDROW", "MINERAL_FEED", "MILK", "BUFFALOMILK", "GOATMILK", "ROUNDBALE", "SQUAREBALE_WHEAT", "WOODCHIPS",
-    "CARROT", "FORAGE", "POTATO", "SUGARBEET", "ONION", "SPINACH", "MANURE"}
+    "CARROT", "FORAGE", "POTATO", "SUGARBEET", "ONION", "SPINACH", "MANURE", "WATER"}
 for i, name in ipairs(names) do
     local title = string.upper(string.sub(name, 1, 1)) .. string.lower(string.sub(name, 2))
     FILL_TYPES[i] = {index = i, name = name, title = title, pricePerLiter = 1}
     FT[name] = i
 end
-FillType = {UNKNOWN = 0, DIESEL = FT.DIESEL}
+FillType = {UNKNOWN = 0, DIESEL = FT.DIESEL, WATER = FT.WATER}
 g_fillTypeManager = {}
 function g_fillTypeManager:getFillTypeNameByIndex(i) local f = FILL_TYPES[i] return f ~= nil and f.name or nil end
 function g_fillTypeManager:getFillTypeByIndex(i) return FILL_TYPES[i] end

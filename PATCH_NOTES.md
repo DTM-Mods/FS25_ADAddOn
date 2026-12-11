@@ -1,5 +1,12 @@
 # Patch notes
 
+## 1.9.2.0
+
+- Auto. Prod. Refill never moves water (PROD-005, PROD-002): water is left out of a production's inputs, so it is
+  never planned, loaded or delivered. In game 2026-12-10 a truck was sent for water and came back full of it with
+  nowhere to put it. Productions have auto watering; Top It Off still moves water when the player wants it. A truck
+  that starts with water on board stops: "Water on board, Auto. Prod. Refill doesn't move water. Unload it. Stopped."
+
 ## 1.9.1.0
 
 - Auto. Prod. Refill also loads from the farm's manure heaps (placeables with spec_manureHeap, e.g. FS25_Fed_Mods_Pack
