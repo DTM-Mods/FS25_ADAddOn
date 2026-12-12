@@ -17,6 +17,14 @@ full. Each load is only what the tip still takes, so the tip never overfills.
 - **TOP-006** A vehicle that can't carry the fill type: the player is warned once "this vehicle can't carry
   <fill type>, driving as normal AutoDrive."
 
+## With other trucks
+- **TOP-007** The tip's room is less what the other trucks bring to it (TRIP-082). When it had room for the smallest
+  trip but what is left after theirs doesn't, the player reads "<2nd target>: the other trucks are bringing the rest.
+  Done." and the job is done.
+- **TOP-008** The source's level is less what the other trucks are going to load there (TRIP-083). When it had enough
+  (TOP-005) but what is left after theirs doesn't, the player reads "the other trucks are taking the <fill type> left
+  at <1st target>. Done." and the job is done.
+
 ## At the tip
 - **TOP-030** When the tip is full with load still on board for 5 seconds (it got filled from somewhere else), the
   player is warned "Overfill detected.", AutoDrive stops and the button switches OFF.

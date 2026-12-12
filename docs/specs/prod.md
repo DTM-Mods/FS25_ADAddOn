@@ -18,10 +18,13 @@ the inputs. It never buys.
 - **PROD-004** The pin the player picked stays the 2nd target for every trip; the delivery goes to it.
 
 ## Which input
-- **PROD-010** An input's room is what the production's storage still takes of it. What the other trucks bring to
+- ~~**PROD-010** An input's room is what the production's storage still takes of it. What the other trucks bring to
   this production for that input is taken off: a truck that is going to load counts its planned load, a truck on
   its way to deliver counts what it has on board. Only trucks with the button ON, in Auto. Prod. Refill and with
-  AutoDrive driving count.
+  AutoDrive driving count.~~ Retired in 1.10.0.0, replaced by PROD-014.
+- **PROD-014** An input's room is what the production's storage still takes of it, less what the other trucks bring
+  to this production for that input (TRIP-082). Every truck of TRIP-081 counts, also one in Top It Off taking the input
+  there.
 - **PROD-011** An input is open when its room is at least the smallest trip (TRIP-013, of what the vehicle holds of
   it) and the vehicle can carry it.
 - **PROD-012** Of the open inputs, an input the vehicle has on board goes first, then the inputs no other truck is
@@ -33,7 +36,7 @@ the inputs. It never buys.
   (TRIP-012 levels; a barn's milk pallets too, TRIP-070), the production being filled left out; buying stations and other
   storages don't count. Auto. Prod. Refill never buys.
 - **PROD-021** What other trucks are going to load at a storage (their planned load less what they have loaded) is
-  taken off its level.
+  taken off its level (TRIP-083, trucks of every planned mode).
 - **PROD-022** Silos first, then productions, barns and manure heaps, the fullest first, each with at least the smallest trip left and a pin whose
   route passes within 15 m of its loading point (a storage without one is skipped, with a log line). Stock that no
   pin leads to: "no AutoDrive pin leads to a storage with <input> (<production>). Next input."

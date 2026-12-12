@@ -92,3 +92,23 @@ instead of into a tank with a loading point, so AutoDrive and the loading points
 - **TRIP-063** Storages and unload points are named by their own name, else the name of the placeable they belong
   to; nothing is "none".
 - **TRIP-064** Log lines start with `[ADAddOn] <vehicle's AutoDrive name>:`, `?` when it has none.
+
+## Several trucks on one job
+Several trucks can work the same robot bin, tip, dairy, production or storage, in any planned mode. Each one counts
+what the others bring and keeps what they are going to load for them, so no truck brings a load there is no room for.
+- **TRIP-080** Every planned trip is on one list for all the planned modes: when a pickup trip is planned, its fill type,
+  its planned load, the storage it loads at and the place it delivers into; on the way to deliver, what is on board. A
+  new pickup trip, the end of a run, switching the button or the mode and the start of Pickup and Deliver take it off.
+- **TRIP-081** Only trucks with the button ON in Fill Robot (both), Milk Transport, Top It Off or Auto. Prod. Refill and
+  with AutoDrive driving count, and they count for each other whatever planned mode each is in (a Top It Off truck and
+  an Auto. Prod. Refill truck at one production).
+- **TRIP-082** What the other trucks bring to a place: a truck still going to load counts its planned load (what it has
+  on board, when that is more), a truck on its way to deliver counts what it has on board. The place is the feeding
+  robot's bin, where every feed of the bin counts (they share its room); else the storage behind the unload point (two
+  unload points of one station are one place), per fill type.
+- **TRIP-083** What the other trucks are going to load at a storage (their planned load less what they have loaded) is
+  kept for them: it is taken off the storage's level. The loading points of one storage are one storage. A buying
+  station keeps nothing.
+- **TRIP-084** Every planned mode plans with the room left after what the others bring and the stock left after what
+  they are going to load. When what is left is theirs, the truck's job is done (TRIP-050) and the player reads that
+  the other trucks are bringing it (TOP-007, TOP-008, MILK-009, ROBOT-052, PROD-041).

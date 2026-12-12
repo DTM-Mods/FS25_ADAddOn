@@ -1,5 +1,25 @@
 # Patch notes
 
+## 1.10.0.0
+
+- Several trucks on one job work together in every planned mode, not only Auto. Prod. Refill (spec TRIP-080..084).
+  In game a feeding robot got three trucks all bringing the last load of straw. Every planned trip is now on one list:
+  each truck counts what the others bring to the same robot bin, tip, dairy or production (by liters: the planned
+  load while it still loads, what is on board on the way to deliver) and what they are about to load at a storage is
+  kept for them. Only trucks with the button ON in a planned mode and AutoDrive driving count.
+- The modes count each other: a Top It Off truck and an Auto. Prod. Refill truck at one production, a Fill Robot truck
+  and a refill truck taking straw from one silo (PROD-014, was PROD-010).
+- Fill Robot: a bin's room is less what the others bring; bins no other truck is filling go first (ROBOT-019, was
+  ROBOT-010). When what is left is theirs: "feeding robot at <barn>: the other trucks are bringing the rest. Done.";
+  In Stock says that instead of "out of stock" when the stock is there but kept for the other trucks (ROBOT-052).
+  Fill Robot $$$ buys only what the bin still needs after the others' loads.
+- Milk Transport: milk types no other truck is moving go first (MILK-008, was MILK-002); when the barn's milk or the
+  dairy's room is the others': "the other trucks are moving the rest of the milk to <2nd target>. Done." (MILK-009).
+- Top It Off: the tip's room is less what the others bring ("<2nd target>: the other trucks are bringing the rest.
+  Done.", TOP-007), the source's level less what they are about to load ("the other trucks are taking the <fill type>
+  left at <1st target>. Done.", TOP-008).
+- Bale Collection and Refuel/Repair are unchanged: they plan no loads.
+
 ## 1.9.2.0
 
 - Auto. Prod. Refill never moves water (PROD-005, PROD-002): water is left out of a production's inputs, so it is

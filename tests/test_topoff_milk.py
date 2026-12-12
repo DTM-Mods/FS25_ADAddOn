@@ -171,16 +171,16 @@ def milk_order():
     game = new_game()
     game.run(MILK)
     plan(game)
-    check(game.ev("spec.job.fillType == FT.MILK"), "MILK-002 by number: cow milk first (buffalo has none)")
+    check(game.ev("spec.job.fillType == FT.MILK"), "MILK-008 by number: cow milk first (buffalo has none)")
     game = new_game()
     game.run(MILK + "v.ad.stateModule.fillType = FT.GOATMILK")
     plan(game)
-    check(game.ev("spec.job.fillType == FT.GOATMILK"), "MILK-002 the type selected in AutoDrive before the rest")
+    check(game.ev("spec.job.fillType == FT.GOATMILK"), "MILK-008 the type selected in AutoDrive before the rest")
     game = new_game()
     game.run(MILK + "v.ad.stateModule.fillType = FT.GOATMILK; v.units[1].fillType = FT.BUFFALOMILK; "
                     "v.units[1].fillLevel = 300; newTrailer(v, {units = {{fillType = 0, fillLevel = 0, capacity = 10000}}})")
     plan(game)
-    check(game.ev("spec.job.fillType == FT.BUFFALOMILK"), "MILK-002 the type on board first")
+    check(game.ev("spec.job.fillType == FT.BUFFALOMILK"), "MILK-008 the type on board first")
 
 
 @test

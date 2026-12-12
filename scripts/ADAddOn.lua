@@ -1238,7 +1238,7 @@ function ADAddOn.onSwitched(vehicle, isOn)
     spec.warned = nil
     spec.robotRun = nil
     spec.prodRun = nil
-    ADAddOn.prodTrips[vehicle] = nil
+    ADAddOn.trips[vehicle] = nil
     if not ADAddOn.isReady or vehicle.ad == nil or vehicle.ad.stateModule == nil then
         return
     end
@@ -1428,7 +1428,7 @@ function ADAddOn.onPickupAndDeliverStart(mode, user)
         spec.warned = nil
         spec.robotRun = nil
         spec.prodRun = nil
-        ADAddOn.prodTrips[mode.vehicle] = nil
+        ADAddOn.trips[mode.vehicle] = nil
         spec.firstTargetFilledIn = false
         -- Fill Robot / Auto. Prod. Refill: only the barn / production is picked (2nd target). AutoDrive's start refuses
         -- an empty 1st target, so give it one; every pickup trip sets the real one.
@@ -1469,6 +1469,7 @@ local function finishRun(mode, jobDone)
     local spec = getSpec(vehicle)
     spec.job = nil
     spec.deliver = nil
+    ADAddOn.trips[vehicle] = nil
     if spec.isOn then
         vehicle:setADAddOn(false)
     end
@@ -1485,6 +1486,126 @@ local function finishRun(mode, jobDone)
     end
     mode.state = AD.PickupAndDeliverMode.STATE_FINISHED
     return AD.StopAndDisableADTask:new(vehicle, AD.ADTaskModule.DONT_PROPAGATE)
+end
+
+------------------------------------------------------------------------------------------------------------------------
+-- Several trucks on one job (TRIP-080..086), every planned mode: each planned trip is on one list, so a truck counts
+-- what the others bring to the same robot bin / storage and keeps what they are going to load at a storage for them,
+-- whatever planned mode they are in (a Top It Off truck and an Auto. Prod. Refill truck at one production count each
+-- other). User 2026-12-12: "I don't want 3 trucks all trying to bring the last load of straw".
+------------------------------------------------------------------------------------------------------------------------
+
+-- every truck's current planned trip: vehicle -> {destKey, fillType, sourceKey, planned}
+ADAddOn.trips = setmetatable({}, {__mode = "k"})
+
+-- what a delivery fills: the feeding robot's bin, else the storage behind the unload point (its target), so two
+-- unload points of one station or bin are one place
+function ADAddOn.destKeyOf(unloadTrigger)
+    if unloadTrigger == nil then
+        return nil
+    end
+    return ADAddOn.robotBinOf[unloadTrigger] or unloadTrigger.target or unloadTrigger
+end
+
+-- the storage a pickup loads from: its placeable (several loading points of one silo are one storage), the way
+-- getFeedSources names it
+function ADAddOn.sourceKeyOf(source)
+    if type(source) ~= "table" then
+        return nil
+    end
+    local station = source.source
+    return type(station) == "table" and station.owningPlaceable or source
+end
+
+function ADAddOn.isPlannedMode(mode)
+    return ADAddOnSpec.isFillRobotMode(mode) or mode == ADAddOnSpec.MODE_MILK or mode == ADAddOnSpec.MODE_TOP_OFF
+        or mode == ADAddOnSpec.MODE_PROD_REFILL
+end
+
+-- a truck whose trip counts for the others (TRIP-081): button ON in a planned mode, AutoDrive driving
+local function isTruckWorking(other)
+    local spec = getSpec(other)
+    return spec ~= nil and spec.isOn and ADAddOn.isPlannedMode(spec.mode) and not other.isDeleted
+        and other.ad ~= nil and other.ad.stateModule ~= nil and other.ad.stateModule:isActive()
+end
+
+-- puts the vehicle's planned trip (spec.job / spec.deliver) on the list (TRIP-080)
+function ADAddOn.setTrip(vehicle)
+    local spec = getSpec(vehicle)
+    local deliver, job = spec.deliver, spec.job
+    if deliver == nil or deliver.destination == nil or deliver.fillType == nil then
+        ADAddOn.trips[vehicle] = nil
+        return
+    end
+    local fillType = deliver.fillType
+    ADAddOn.trips[vehicle] = {destKey = ADAddOn.destKeyOf(deliver.destination), fillType = fillType,
+        sourceKey = job ~= nil and not job.fromBuyingStation and ADAddOn.sourceKeyOf(job.source) or nil,
+        planned = job ~= nil and job.loadTarget or ADAddOn.getLoaded(vehicle, fillType)}
+end
+
+-- what the other trucks bring (TRIP-082, TRIP-083): bringing[destKey][fillType] liters, trucks[destKey][fillType]
+-- trucks, reserved[sourceKey][fillType] liters they are still going to load there
+function ADAddOn.getOtherTrips(vehicle)
+    local bringing, trucks, reserved = {}, {}, {}
+    for other, trip in pairs(ADAddOn.trips) do
+        if other ~= vehicle then
+            if not isTruckWorking(other) then
+                ADAddOn.trips[other] = nil
+            else
+                local loaded = ADAddOn.getLoaded(other, trip.fillType)
+                local liters = loaded
+                if getSpec(other).job ~= nil then
+                    -- still going to load: the planned load counts, and its storage keeps what it is going to take
+                    liters = math.max(trip.planned, loaded)
+                    if trip.sourceKey ~= nil then
+                        reserved[trip.sourceKey] = reserved[trip.sourceKey] or {}
+                        reserved[trip.sourceKey][trip.fillType] = (reserved[trip.sourceKey][trip.fillType] or 0)
+                            + math.max(0, trip.planned - loaded)
+                    end
+                end
+                if trip.destKey ~= nil and liters >= ADAddOn.MIN_AMOUNT then
+                    bringing[trip.destKey] = bringing[trip.destKey] or {}
+                    trucks[trip.destKey] = trucks[trip.destKey] or {}
+                    bringing[trip.destKey][trip.fillType] = (bringing[trip.destKey][trip.fillType] or 0) + liters
+                    trucks[trip.destKey][trip.fillType] = (trucks[trip.destKey][trip.fillType] or 0) + 1
+                end
+            end
+        end
+    end
+    return {bringing = bringing, trucks = trucks, reserved = reserved}
+end
+
+-- liters (and trucks) the others bring into an unload point: of the fill type; a robot bin's room is shared by its
+-- feed types, so there every type counts
+function ADAddOn.othersBring(others, unloadTrigger, fillType)
+    local bin = unloadTrigger ~= nil and ADAddOn.robotBinOf[unloadTrigger] or nil
+    if bin ~= nil then
+        return ADAddOn.othersBringTo(others, bin)
+    end
+    return ADAddOn.othersBringTo(others, ADAddOn.destKeyOf(unloadTrigger), fillType)
+end
+
+-- the same by the place itself (a robot bin, a station); fillType nil = every type
+function ADAddOn.othersBringTo(others, key, fillType)
+    local liters, count = key ~= nil and others.bringing[key] or nil, key ~= nil and others.trucks[key] or nil
+    if liters == nil then
+        return 0, 0
+    end
+    if fillType ~= nil then
+        return liters[fillType] or 0, count[fillType] or 0
+    end
+    local totalLiters, totalCount = 0, 0
+    for ft, value in pairs(liters) do
+        totalLiters = totalLiters + value
+        totalCount = totalCount + (count[ft] or 0)
+    end
+    return totalLiters, totalCount
+end
+
+-- liters the others are still going to load of the fill type at a storage (a load trigger or a storage's placeable)
+function ADAddOn.othersTake(others, sourceKey, fillType)
+    local list = sourceKey ~= nil and others.reserved[sourceKey] or nil
+    return list ~= nil and list[fillType] or 0
 end
 
 -- when the source or destination isn't found: write what IS around the two targets to log.txt
@@ -1641,13 +1762,19 @@ function ADAddOn.planTopOff(mode, fillType, farmId, noRobot)
     local sourcePlaceable = source ~= nil and source.source ~= nil and source.source.owningPlaceable or nil
     local fromBuyingStation = sourcePlaceable ~= nil and sourcePlaceable.spec_buyingStation ~= nil
     local available = math.huge
+    -- the other trucks (TRIP-082, TRIP-083): what they bring to this tip, what they are going to load at this source
+    local others = ADAddOn.getOtherTrips(vehicle)
+    local brought = ADAddOn.othersBring(others, destination, fillType)
+    local taken = 0
     if source ~= nil and not fromBuyingStation then
+        taken = ADAddOn.othersTake(others, ADAddOn.sourceKeyOf(source), fillType)
         available = ADAddOn.getSourceLevel(source, fillType, farmId) + loaded
     end
     local capacity = ADAddOn.getCapacity(vehicle, fillType)
-    ADAddOn.log(vehicle, "top off %s: source '%s', destination '%s' takes %s, on board %s, source has %s, vehicle holds %s",
+    ADAddOn.log(vehicle, "top off %s: source '%s', destination '%s' takes %s, on board %s, source has %s, vehicle holds %s, other trucks bring %s and take %s at the source",
         getFillTypeName(fillType), ADAddOn.nameOf(source), ADAddOn.nameOf(destination), tostring(need), tostring(loaded),
-        fromBuyingStation and "unlimited (buying station)" or (source ~= nil and tostring(available - loaded) or "unknown"), tostring(capacity))
+        fromBuyingStation and "unlimited (buying station)" or (source ~= nil and tostring(available - loaded) or "unknown"), tostring(capacity),
+        tostring(brought), tostring(taken))
 
     -- not worth a trip below the minimum load (Top It Off: 5 % of the target, else 1.5 % of the vehicle)
     local minTrip = ADAddOn.getMinTrip(capacity, noRobot and ADAddOn.getTargetCapacity(destination, fillType) or nil)
@@ -1655,8 +1782,20 @@ function ADAddOn.planTopOff(mode, fillType, farmId, noRobot)
         ADAddOn.sendMessage(vehicle, false, "%s is full of %s. Done.", stateModule:getSecondMarkerName(), title)
         return finishRun(mode, true)
     end
+    if need - brought < minTrip then
+        -- room left, but the other trucks are bringing it (TOP-007)
+        ADAddOn.sendMessage(vehicle, false, "%s: the other trucks are bringing the rest. Done.", stateModule:getSecondMarkerName())
+        return finishRun(mode, true)
+    end
+    need = need - brought
     -- Top It Off takes the source down to MIN_SOURCE (or a full vehicle, if it holds less)
     local sourceMin = noRobot and math.max(ADAddOn.MIN_AMOUNT, math.min(capacity, ADAddOn.MIN_SOURCE)) or minTrip
+    if available >= sourceMin and available - taken < sourceMin then
+        -- the source has it, but the other trucks are going to load it (TOP-008)
+        ADAddOn.sendMessage(vehicle, false, "the other trucks are taking the %s left at %s. Done.", title, stateModule:getFirstMarkerName())
+        return finishRun(mode, true)
+    end
+    available = available - taken
     if available < sourceMin then
         if noRobot then
             -- Top It Off: the loading point is empty, nothing more to do
@@ -1705,27 +1844,15 @@ function ADAddOn.planMilk(mode, farmId)
     local firstMarkerId = stateModule:getFirstMarker().id
     local secondMarkerId = stateModule:getSecondMarker().id
 
-    -- a milk type already on board goes first, then the selected one, then the rest
-    local onBoard, selected, rest = {}, {}, {}
-    for _, fillType in ipairs(ADAddOn.getMilkFillTypes()) do
-        if ADAddOn.getLoaded(vehicle, fillType) >= ADAddOn.MIN_AMOUNT then
-            table.insert(onBoard, fillType)
-        elseif fillType == stateModule:getFillType() then
-            table.insert(selected, fillType)
-        else
-            table.insert(rest, fillType)
-        end
-    end
-    local order = {}
-    for _, list in ipairs({onBoard, selected, rest}) do
-        for _, fillType in ipairs(list) do
-            table.insert(order, fillType)
-        end
-    end
+    -- the other trucks (TRIP-082, TRIP-083): what they bring to the destination, what they are going to load at the barn
+    local others = ADAddOn.getOtherTrips(vehicle)
+    local selectedType = stateModule:getFillType()
 
     local milkLeft = nil
+    local othersBusy = false
     local foundAnySource = false
-    for _, fillType in ipairs(order) do
+    local open = {}
+    for _, fillType in ipairs(ADAddOn.getMilkFillTypes()) do
         local capacity = ADAddOn.getCapacity(vehicle, fillType)
         local source = nil
         if capacity >= ADAddOn.MIN_AMOUNT then
@@ -1736,27 +1863,53 @@ function ADAddOn.planMilk(mode, farmId)
         end
         local loaded = ADAddOn.getLoaded(vehicle, fillType)
         local available = ADAddOn.getSourceLevel(source, fillType, farmId) + loaded
-        local destination, free, minTrip = nil, 0, ADAddOn.getMinTrip(capacity)
+        local taken = source ~= nil and ADAddOn.othersTake(others, ADAddOn.sourceKeyOf(source), fillType) or 0
         -- the barn is emptied down to MIN_SOURCE (or a full vehicle, if it holds less)
         local sourceMin = math.max(ADAddOn.MIN_AMOUNT, math.min(capacity, ADAddOn.MIN_SOURCE))
         if capacity >= ADAddOn.MIN_AMOUNT and available >= sourceMin then
             -- the dairy at the 2nd target, never a feeding robot's storage (noRobot)
-            destination = ADAddOn.findDestination(vehicle, secondMarkerId, fillType, true)
-            free = ADAddOn.getFreeCapacity(destination, fillType, farmId)
-            minTrip = ADAddOn.getMinTrip(capacity, ADAddOn.getTargetCapacity(destination, fillType))
-        end
-        if capacity >= ADAddOn.MIN_AMOUNT and available >= sourceMin then
-            ADAddOn.log(vehicle, "milk %s: source '%s' has %s, destination '%s' takes %s, on board %s, vehicle holds %s",
-                getFillTypeName(fillType), ADAddOn.nameOf(source), tostring(available - loaded), ADAddOn.nameOf(destination), tostring(free), tostring(loaded), tostring(capacity))
-            if free >= minTrip then
-                ADAddOn.useOnlyFillType(stateModule, fillType)
-                spec.job = {fillType = fillType, source = source, loadTarget = math.min(available, free, capacity)}
-                spec.deliver = {fillType = fillType, destination = destination, strict = false, minTrip = minTrip, sourceMin = sourceMin}
-                ADAddOn.log(vehicle, "this trip: load %s l %s", tostring(spec.job.loadTarget), getFillTypeName(fillType))
-                return true
+            local destination = ADAddOn.findDestination(vehicle, secondMarkerId, fillType, true)
+            local free = ADAddOn.getFreeCapacity(destination, fillType, farmId)
+            local minTrip = ADAddOn.getMinTrip(capacity, ADAddOn.getTargetCapacity(destination, fillType))
+            local brought, trucks = ADAddOn.othersBring(others, destination, fillType)
+            ADAddOn.log(vehicle, "milk %s: source '%s' has %s, destination '%s' takes %s, on board %s, vehicle holds %s, other trucks bring %s and take %s at the source",
+                getFillTypeName(fillType), ADAddOn.nameOf(source), tostring(available - loaded), ADAddOn.nameOf(destination), tostring(free),
+                tostring(loaded), tostring(capacity), tostring(brought), tostring(taken))
+            if free < minTrip then
+                milkLeft = milkLeft or fillType
+            elseif free - brought < minTrip then
+                -- the dairy's room is what the other trucks are bringing (MILK-009)
+                othersBusy = true
+            elseif available - taken < sourceMin then
+                -- the barn's milk is what the other trucks are going to load (MILK-009)
+                othersBusy = true
+            else
+                table.insert(open, {fillType = fillType, source = source, destination = destination, capacity = capacity,
+                    available = available - taken, free = free - brought, minTrip = minTrip, sourceMin = sourceMin,
+                    onBoard = loaded >= ADAddOn.MIN_AMOUNT, served = trucks > 0, selected = fillType == selectedType})
             end
-            milkLeft = milkLeft or fillType
         end
+    end
+    -- a milk type on board first, then the ones no other truck is moving, then the selected one, then by number (MILK-008)
+    table.sort(open, function(a, b)
+        if a.onBoard ~= b.onBoard then
+            return a.onBoard
+        end
+        if a.served ~= b.served then
+            return not a.served
+        end
+        if a.selected ~= b.selected then
+            return a.selected
+        end
+        return a.fillType < b.fillType
+    end)
+    local best = open[1]
+    if best ~= nil then
+        ADAddOn.useOnlyFillType(stateModule, best.fillType)
+        spec.job = {fillType = best.fillType, source = best.source, loadTarget = math.min(best.available, best.free, best.capacity)}
+        spec.deliver = {fillType = best.fillType, destination = best.destination, strict = false, minTrip = best.minTrip, sourceMin = best.sourceMin}
+        ADAddOn.log(vehicle, "this trip: load %s l %s", tostring(spec.job.loadTarget), getFillTypeName(best.fillType))
+        return true
     end
 
     if not foundAnySource then
@@ -1766,6 +1919,10 @@ function ADAddOn.planMilk(mode, farmId)
     if milkLeft ~= nil then
         ADAddOn.sendMessage(vehicle, true, "%s can't take any more %s, milk left at %s.", stateModule:getSecondMarkerName(), getFillTypeTitle(milkLeft), stateModule:getFirstMarkerName())
         return finishRun(mode)
+    end
+    if othersBusy then
+        ADAddOn.sendMessage(vehicle, false, "the other trucks are moving the rest of the milk to %s. Done.", stateModule:getSecondMarkerName())
+        return finishRun(mode, true)
     end
     ADAddOn.sendMessage(vehicle, false, "all milk moved to %s. Done.", stateModule:getSecondMarkerName())
     return finishRun(mode, true)
@@ -2117,7 +2274,8 @@ local function setTargets(vehicle, firstMarker, secondMarker)
 end
 
 -- plan the next trip for one bin; true = planned, false = this bin can't be filled any further (reason sent)
-local function planBin(mode, run, barn, binInfo, need, farmId)
+-- others: ADAddOn.getOtherTrips; what they are going to load at a storage is kept for them (TRIP-083)
+local function planBin(mode, run, barn, binInfo, need, farmId, others)
     local vehicle = mode.vehicle
     local spec = getSpec(vehicle)
     local barnName = ADAddOn.nameOf(barn.placeable)
@@ -2133,16 +2291,18 @@ local function planBin(mode, run, barn, binInfo, need, farmId)
     for _, fillType in ipairs(binInfo.fillTypes) do
         local capacity = ADAddOn.getCapacity(vehicle, fillType)
         if capacity >= ADAddOn.MIN_AMOUNT then
-            local total, own, buy = 0, {}, {}
+            local total, totalBefore, own, buy = 0, 0, {}, {}
             for _, source in ipairs(ADAddOn.getFeedSources(fillType, farmId)) do
                 if source.kind == "buy" then
                     table.insert(buy, source)
                 else
-                    total = total + source.level
+                    totalBefore = totalBefore + source.level
+                    source.level = source.level - ADAddOn.othersTake(others, source.placeable, fillType)
+                    total = total + math.max(0, source.level)
                     table.insert(own, source)
                 end
             end
-            table.insert(candidates, {fillType = fillType, total = total, own = own, buy = buy, capacity = capacity})
+            table.insert(candidates, {fillType = fillType, total = total, totalBefore = totalBefore, own = own, buy = buy, capacity = capacity})
         end
     end
     if #candidates == 0 then
@@ -2206,6 +2366,14 @@ local function planBin(mode, run, barn, binInfo, need, farmId)
     -- Fill Robot - In Stock Only: never buys. Nothing (more) in the silos / productions: say so, the run goes on to the
     -- next bin (this one is marked failed by the caller) and ends as usual when no bin is left
     if getMode(vehicle) == ADAddOnSpec.MODE_FILL_ROBOT_STOCK then
+        -- the stock is there, but the other trucks are going to load it (ROBOT-052)
+        for _, candidate in ipairs(candidates) do
+            local minTrip = ADAddOn.getMinTrip(candidate.capacity)
+            if candidate.total < minTrip and candidate.totalBefore >= minTrip then
+                ADAddOn.log(vehicle, "robot's %s bin: the %s in stock is taken by other trucks", binInfo.title, getFillTypeName(candidate.fillType))
+                return false, "taken"
+            end
+        end
         local names = {}
         for _, candidate in ipairs(candidates) do
             table.insert(names, getFillTypeTitle(candidate.fillType))
@@ -2358,16 +2526,26 @@ function ADAddOn.planRobotRun(mode, farmId)
     local run = spec.robotRun
     -- bins that wait for other feed on board to be unloaded first (not failed: a later trip may fill them)
     local waiting = {}
+    -- the other trucks (TRIP-082, TRIP-083): what they bring to each bin, what they are going to load at a storage
+    local others = ADAddOn.getOtherTrips(vehicle)
+    local othersBusy = false
 
     for _, barn in ipairs(barns) do
         if barn.placeable == run.barn then
-            -- bins with room, the emptiest (lowest share) first
+            -- bins with room after what the other trucks bring (ROBOT-019)
             local open = {}
             for _, binInfo in ipairs(barn.bins) do
-                local need = math.max(0, binInfo.bin.capacity - binInfo.bin.fillLevel)
+                local room = math.max(0, binInfo.bin.capacity - binInfo.bin.fillLevel)
+                local brought, trucks = ADAddOn.othersBringTo(others, binInfo.bin)
+                local need = room - brought
                 local minTrip = ADAddOn.getMinTrip(ADAddOn.getCapacity(vehicle, binInfo.fillTypes[1]))
                 if not run.failedBins[binInfo.bin] and need >= minTrip then
-                    table.insert(open, {info = binInfo, need = need, share = binInfo.bin.fillLevel / binInfo.bin.capacity})
+                    table.insert(open, {info = binInfo, need = need, served = trucks > 0,
+                        share = (binInfo.bin.fillLevel + brought) / binInfo.bin.capacity})
+                elseif not run.failedBins[binInfo.bin] and room >= minTrip then
+                    -- room left, but the other trucks are bringing it
+                    othersBusy = true
+                    ADAddOn.log(vehicle, "robot's %s bin: room %s l, other trucks bring %s l", binInfo.title, tostring(room), tostring(brought))
                 end
             end
             -- feed already on board goes to its own bin first, then the emptiest (lowest share) first
@@ -2383,11 +2561,15 @@ function ADAddOn.planRobotRun(mode, farmId)
                 end
                 return false
             end
-            -- feed on board first, then the bin this run is already filling (finish it), then the emptiest
+            -- feed on board first, then the bins no other truck is filling, then the bin this run is already filling
+            -- (finish it), then the emptiest, the others' loads counted in (ROBOT-019)
             table.sort(open, function(a, b)
                 local ca, cb = carries(a), carries(b)
                 if ca ~= cb then
                     return ca
+                end
+                if a.served ~= b.served then
+                    return not a.served
                 end
                 local fa, fb = a.info.bin == run.currentBin, b.info.bin == run.currentBin
                 if fa ~= fb then
@@ -2396,13 +2578,16 @@ function ADAddOn.planRobotRun(mode, farmId)
                 return a.share < b.share
             end)
             for _, entry in ipairs(open) do
-                local planned, reason = planBin(mode, run, barn, entry.info, entry.need, farmId)
+                local planned, reason = planBin(mode, run, barn, entry.info, entry.need, farmId, others)
                 if planned then
                     run.currentBin = entry.info.bin
                     return true
                 end
                 if reason == "busy" then
                     table.insert(waiting, entry.info.title)
+                elseif reason == "taken" then
+                    -- its feed in stock is for the other trucks: not failed, a later run may find more
+                    othersBusy = true
                 else
                     run.failedBins[entry.info.bin] = true
                 end
@@ -2422,8 +2607,13 @@ function ADAddOn.planRobotRun(mode, farmId)
         return finishRun(mode)
     end
 
-    ADAddOn.sendMessage(vehicle, false, "feeding robot at %s done%s.", ADAddOn.nameOf(run.barn),
-        run.bought > 0 and string.format(", %s bought for %s", formatLiters(run.bought), formatMoney(run.spentTotal)) or "")
+    local bought = run.bought > 0 and string.format(", %s bought for %s", formatLiters(run.bought), formatMoney(run.spentTotal)) or ""
+    if othersBusy then
+        -- what is left the other trucks are bringing (ROBOT-052)
+        ADAddOn.sendMessage(vehicle, false, "feeding robot at %s: the other trucks are bringing the rest%s. Done.", ADAddOn.nameOf(run.barn), bought)
+    else
+        ADAddOn.sendMessage(vehicle, false, "feeding robot at %s done%s.", ADAddOn.nameOf(run.barn), bought)
+    end
     spec.robotRun = nil
     return finishRun(mode, true)
 end
@@ -2486,9 +2676,6 @@ end
 -- farm's own silos and productions, never buys. Several trucks can fill one production: each counts what the others
 -- carry (by liters) and they spread over the inputs (docs/specs/prod.md).
 ------------------------------------------------------------------------------------------------------------------------
-
--- every truck's current Auto. Prod. Refill trip: vehicle -> {pp, fillType, sourceKey, planned}
-ADAddOn.prodTrips = setmetatable({}, {__mode = "k"})
 
 local function getProductionPoint(placeable)
     local spec = placeable.spec_productionPoint
@@ -2603,46 +2790,27 @@ local function getProductionTrigger(vehicle, pp, fillType)
     return best
 end
 
--- a truck whose trip counts for the others: button ON, Auto. Prod. Refill, AutoDrive driving
-local function isProdTruckWorking(other)
-    local spec = getSpec(other)
-    return spec ~= nil and spec.isOn and spec.mode == ADAddOnSpec.MODE_PROD_REFILL and not other.isDeleted
-        and other.ad ~= nil and other.ad.stateModule ~= nil and other.ad.stateModule:isActive()
-end
-
--- what the other trucks bring to this production per input (liters, trucks) and are going to load at each storage
+-- what the other trucks (every planned mode, TRIP-081) bring to this production per input (liters, trucks) and are
+-- going to load at each storage: the shared list (ADAddOn.getOtherTrips) seen from the production's unload points
 function ADAddOn.getOtherProdTrips(vehicle, pp)
-    local bringing, trucks, reserved = {}, {}, {}
-    for other, trip in pairs(ADAddOn.prodTrips) do
-        if other ~= vehicle then
-            if not isProdTruckWorking(other) then
-                ADAddOn.prodTrips[other] = nil
-            else
-                local job = getSpec(other).job
-                local loaded = ADAddOn.getLoaded(other, trip.fillType)
-                local liters = loaded
-                if job ~= nil and job.prodRefill then
-                    -- still going to load: the planned load counts, and its storage keeps what it is going to take
-                    liters = math.max(trip.planned, loaded)
-                    if trip.sourceKey ~= nil then
-                        reserved[trip.sourceKey] = reserved[trip.sourceKey] or {}
-                        reserved[trip.sourceKey][trip.fillType] = (reserved[trip.sourceKey][trip.fillType] or 0) + math.max(0, trip.planned - loaded)
-                    end
-                end
-                if trip.pp == pp and liters >= ADAddOn.MIN_AMOUNT then
-                    bringing[trip.fillType] = (bringing[trip.fillType] or 0) + liters
-                    trucks[trip.fillType] = (trucks[trip.fillType] or 0) + 1
-                end
+    local others = ADAddOn.getOtherTrips(vehicle)
+    local bringing, trucks, keys = {}, {}, {}
+    for _, trigger in ipairs(getProductionUnloadTriggers(pp)) do
+        local key = ADAddOn.destKeyOf(trigger)
+        if key ~= nil and not keys[key] then
+            keys[key] = true
+            for fillType, liters in pairs(others.bringing[key] or {}) do
+                bringing[fillType] = (bringing[fillType] or 0) + liters
+                trucks[fillType] = (trucks[fillType] or 0) + (others.trucks[key][fillType] or 0)
             end
         end
     end
-    return bringing, trucks, reserved
+    return bringing, trucks, others.reserved
 end
 
 local function endProdRun(mode, jobDone)
     local spec = getSpec(mode.vehicle)
     spec.prodRun = nil
-    ADAddOn.prodTrips[mode.vehicle] = nil
     return finishRun(mode, jobDone)
 end
 
@@ -2651,7 +2819,6 @@ function ADAddOn.planProdRun(mode, farmId)
     local vehicle = mode.vehicle
     local spec = getSpec(vehicle)
     local stateModule = vehicle.ad.stateModule
-    ADAddOn.prodTrips[vehicle] = nil
 
     if spec.prodRun == nil then
         local pp, placeable = ADAddOn.findProduction(vehicle, farmId)
@@ -2754,7 +2921,6 @@ function ADAddOn.planProdRun(mode, farmId)
                         spec.job = {fillType = fillType, source = source.trigger, loadTarget = amount, markerId = marker.id,
                             loadedBefore = loaded, prodRefill = true}
                         spec.deliver = {fillType = fillType, destination = destination, markerId = second.id, minTrip = entry.minTrip}
-                        ADAddOn.prodTrips[vehicle] = {pp = pp, fillType = fillType, sourceKey = source.placeable, planned = amount}
                         ADAddOn.log(vehicle, "production '%s', %s: room %s l, other trucks bring %s l: this trip %s l from '%s' (%s)",
                             prodName, getFillTypeName(fillType), tostring(ADAddOn.getProductionRoom(pp, fillType)),
                             tostring(bringing[fillType] or 0), tostring(amount), ADAddOn.nameOf(source.trigger), source.kind)
@@ -2773,7 +2939,6 @@ function ADAddOn.planProdRun(mode, farmId)
                 -- on board already, nothing to load: straight on to the production
                 spec.job = {fillType = fillType, loadTarget = loaded, loadedBefore = loaded, prodRefill = true}
                 spec.deliver = {fillType = fillType, destination = destination, markerId = second.id, minTrip = entry.minTrip}
-                ADAddOn.prodTrips[vehicle] = {pp = pp, fillType = fillType, planned = loaded}
                 ADAddOn.log(vehicle, "production '%s': %s l %s on board, to the production", prodName, tostring(loaded), getFillTypeName(fillType))
                 return true
             end
@@ -2812,7 +2977,6 @@ function ADAddOn.planProdDelivery(mode, farmId)
         if destination ~= nil and ADAddOn.getProductionRoom(pp, fillType) >= ADAddOn.MIN_AMOUNT then
             local second = vehicle.ad.stateModule:getSecondMarker()
             spec.deliver = {fillType = fillType, destination = destination, markerId = second.id}
-            ADAddOn.prodTrips[vehicle] = {pp = pp, fillType = fillType, planned = ADAddOn.getLoaded(vehicle, fillType)}
             ADAddOn.log(vehicle, "%s l %s on board: to the production at the 2nd target", tostring(ADAddOn.getLoaded(vehicle, fillType)),
                 getFillTypeName(fillType))
             return
@@ -2824,6 +2988,8 @@ function ADAddOn.planTrip(mode)
     local vehicle = mode.vehicle
     local spec = getSpec(vehicle)
     spec.job = nil
+    -- a new trip: the last one no longer counts for the other trucks (set again below when one is planned)
+    ADAddOn.trips[vehicle] = nil
 
     local stateModule = vehicle.ad.stateModule
     if stateModule:getFirstMarker() == nil or stateModule:getSecondMarker() == nil then
@@ -2916,9 +3082,13 @@ function ADAddOn.getNextTask(mode, superFunc, forced)
             return result
         elseif result == nil then
             ADAddOn.log(mode.vehicle, "pickup trip with fill type %s: not limited, normal AutoDrive", getFillTypeName(mode.vehicle.ad.stateModule:getFillType() or 0))
-        elseif getSpec(mode.vehicle).job ~= nil and getSpec(mode.vehicle).job.markerId ~= nil then
-            -- fill feeding robot: the storage ADAddOn chose
-            task.destinationID = getSpec(mode.vehicle).job.markerId
+        else
+            -- planned: the trip counts for the other trucks from now on (TRIP-080)
+            ADAddOn.setTrip(mode.vehicle)
+            if getSpec(mode.vehicle).job ~= nil and getSpec(mode.vehicle).job.markerId ~= nil then
+                -- fill feeding robot: the storage ADAddOn chose
+                task.destinationID = getSpec(mode.vehicle).job.markerId
+            end
         end
     elseif getSpec(mode.vehicle) ~= nil and not isLoadTask(task) then
         -- only a pickup trip carries a load target
@@ -2951,6 +3121,8 @@ function ADAddOn.getNextTask(mode, superFunc, forced)
                 -- started with an input on board
                 ADAddOn.planProdDelivery(mode, mode.vehicle:getOwnerFarmId())
             end
+            -- on the way to deliver: what is on board counts for the other trucks (TRIP-080)
+            ADAddOn.setTrip(mode.vehicle)
             if spec.deliver ~= nil and spec.deliver.markerId ~= nil then
                 -- fill feeding robot / production refill: the drop-off ADAddOn chose (also over AutoDrive's folder
                 -- rotation / best price)

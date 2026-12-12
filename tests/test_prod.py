@@ -139,7 +139,7 @@ def trucks_spread_over_the_inputs():
     check(picks[:5] == [("POTATO", 10000), ("SUGARBEET", 10000), ("CARROT", 4000), ("ONION", 1000), ("SPINACH", 500)],
           f"PROD-012 each truck takes an input no other truck brings: {picks[:5]}")
     check(picks[5] == ("POTATO", 8000),
-          f"PROD-010 PROD-012 every input served: the most room left after the others' loads (potato 18,000 - "
+          f"PROD-014 PROD-012 every input served: the most room left after the others' loads (potato 18,000 - "
           f"10,000): {picks[5]}")
 
 
@@ -152,7 +152,7 @@ def what_counts_of_the_other_trucks():
     deliver(game, "t2")
     game.run("t2.units[1].fillLevel = 6000")  # tipping: 4,000 of the 10,000 l are in already
     game.run("bringing = ADAddOn.getOtherProdTrips(v, pp)")
-    check(game.ev("bringing[FT.POTATO]") == 6000, "PROD-010 a truck on its way to deliver counts what it has on board")
+    check(game.ev("bringing[FT.POTATO]") == 6000, "PROD-014 a truck on its way to deliver counts what it has on board")
     for name, extra in (("switched OFF", "t2:setADAddOn(false)"), ("in another mode", "t2:setADAddOnMode(4)"),
                         ("not driving", "t2.ad.stateModule.active = false")):
         game = new_game()
@@ -160,7 +160,7 @@ def what_counts_of_the_other_trucks():
         start(game, "t2")
         plan(game, "t2")
         game.run(extra + "; bringing = ADAddOn.getOtherProdTrips(v, pp)")
-        check(game.ev("bringing[FT.POTATO]") is None, f"PROD-010 a truck {name} doesn't count")
+        check(game.ev("bringing[FT.POTATO]") is None, f"PROD-014 a truck {name} doesn't count")
 
 
 @test
@@ -284,7 +284,7 @@ def end_of_a_run():
     check(texts(game) == ["Veggie factory done."] and game.ev("messages[1].type") == "INFO"
           and game.ev("task.kind") == "stop" and game.ev("v:getIsADAddOnOn()") is False,
           "PROD-040 nothing to plan, no other truck: done, button OFF")
-    check(game.ev("ADAddOn.prodTrips[v]") is None and game.ev("spec.prodRun") is None, "PROD-040 the trip is cleared")
+    check(game.ev("ADAddOn.trips[v]") is None and game.ev("spec.prodRun") is None, "PROD-040 the trip is cleared")
     game = new_game()
     prod(game, "v.units[1].supports = {[FT.MILK] = true}")
     start(game)
